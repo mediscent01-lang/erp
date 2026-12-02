@@ -15,6 +15,9 @@
 (function () {
   'use strict';
 
+  /* 엑셀·업로드 값은 화면에 그리기 전에 HTML 이스케이프 (2026-12-02) */
+  const _h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   /* ─────────────────────────────────────────────
    * PATCH 1: loadDB — 완전 재작성
    *   · 로컬 데이터 먼저 적용 → 즉시 UI 사용 가능
@@ -498,7 +501,7 @@
     for (const [label, candidates] of Object.entries(SU_COL_MAP)) {
       const detected = suDetectCol(headers, candidates);
       const opts = '<option value="">— 선택 —</option>' + headers.map(h =>
-        `<option${h === detected ? ' selected' : ''}>${h}</option>`
+        `<option${h === detected ? ' selected' : ''} value="${_h(h)}">${_h(h)}</option>`
       ).join('');
       mapHtml += `<div class="flex items-center gap-2 text-xs">
         <span class="w-20 text-slate-500 font-bold shrink-0">${label}</span>
@@ -511,9 +514,9 @@
 
     /* 미리보기 테이블 */
     const tbl = document.getElementById('su-preview-tbl');
-    const head = '<thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead>';
+    const head = '<thead><tr>' + headers.map(h => `<th>${_h(h)}</th>`).join('') + '</tr></thead>';
     const rows = data.slice(0,5).map(r =>
-      '<tr>' + headers.map(h => `<td>${r[h]}</td>`).join('') + '</tr>'
+      '<tr>' + headers.map(h => `<td>${_h(r[h])}</td>`).join('') + '</tr>'
     ).join('');
     tbl.innerHTML = head + '<tbody>' + rows + '</tbody>';
     document.getElementById('su-row-count').textContent = data.length + '행';
@@ -834,7 +837,7 @@
         const pct = totalRevenue > 0 ? (r.amount / totalRevenue * 100).toFixed(1) : '0';
         const avg = r.cnt > 0 ? Math.round(r.amount / r.cnt) : 0;
         return `<tr>
-          <td class="pl-4 font-bold">${r.ch}</td>
+          <td class="pl-4 font-bold">${_h(r.ch)}</td>
           <td class="text-xs">${r.custSet.size}명</td>
           <td class="text-right">${r.cnt}건</td>
           <td class="text-right">${r.qty.toLocaleString()}</td>
@@ -868,7 +871,7 @@
         const pct = totalRevenue > 0 ? (r.amount / totalRevenue * 100).toFixed(1) : '0';
         const avg = r.qty > 0 ? Math.round(r.amount / r.qty) : 0;
         return `<tr>
-          <td class="pl-4 font-bold text-xs">${r.name}</td>
+          <td class="pl-4 font-bold text-xs">${_h(r.name)}</td>
           <td class="text-right">${r.cnt}건</td>
           <td class="text-right">${r.qty.toLocaleString()}</td>
           <td class="text-right font-bold">${Math.round(r.amount).toLocaleString()}원</td>
@@ -974,11 +977,11 @@
       const ch   = suGetChannel(r);
       const safeId = String(r.id).replace(/'/g, "\\'");
       return `<tr>
-        <td class="pl-4 text-xs">${r.date || '-'}</td>
-        <td class="text-xs"><span class="badge-soft">${ch}</span></td>
-        <td class="text-xs">${cust?.name || '-'}</td>
-        <td class="text-xs font-bold">${prd?.name || (r.note?.split('/')[1]?.trim() || '-')}</td>
-        <td><span class="lot-badge fgt text-[9px]">${r.lotNo || '-'}</span></td>
+        <td class="pl-4 text-xs">${_h(r.date || '-')}</td>
+        <td class="text-xs"><span class="badge-soft">${_h(ch)}</span></td>
+        <td class="text-xs">${_h(cust?.name || '-')}</td>
+        <td class="text-xs font-bold">${_h(prd?.name || (r.note?.split('/')[1]?.trim() || '-'))}</td>
+        <td><span class="lot-badge fgt text-[9px]">${_h(r.lotNo || '-')}</span></td>
         <td class="text-right">${r.qty || 0}</td>
         <td class="text-right font-bold">${Math.round(r.amount || 0).toLocaleString()}원</td>
         <td class="text-center pr-4">
@@ -1005,7 +1008,7 @@
     if (prdSel) {
       prdSel.innerHTML = '<option value="">제품 선택</option>' +
         (window.db?.master?.M_PRODUCT || []).map(p =>
-          `<option value="${p.productId}">${p.name}</option>`
+          `<option value="${_h(p.productId)}">${_h(p.name)}</option>`
         ).join('');
     }
 
@@ -1435,7 +1438,7 @@
     tbl.innerHTML =
       '<thead><tr>' + HEAD.map(h => `<th>${h}</th>`).join('') + '</tr></thead>' +
       '<tbody>' + rows.map(r =>
-        '<tr>' + COLS.map(c => `<td>${r[c] || '-'}</td>`).join('') + '</tr>'
+        '<tr>' + COLS.map(c => `<td>${_h(r[c] || '-')}</td>`).join('') + '</tr>'
       ).join('') + '</tbody>';
 
     /* 알레르겐 요약 */
@@ -1443,7 +1446,7 @@
     const sumEl = document.getElementById('ac-allergen-summary');
     if (sumEl && d) {
       sumEl.innerHTML = `⚠️ 함량 있는 EU26 알레르겐 ${d.active.length}종: `
-        + d.active.map(c => `<strong>${c.name}</strong> ${c.pct}%`).join(' · ');
+        + d.active.map(c => `<strong>${_h(c.name)}</strong> ${_h(c.pct)}%`).join(' · ');
     }
   };
 
