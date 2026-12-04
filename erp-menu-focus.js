@@ -75,7 +75,9 @@
       btn.setAttribute('onclick', 'ERPMenuFocus.toggle()');
     }
     if (nav.lastElementChild !== btn) nav.appendChild(btn);
-    btn.textContent = focus ? '전체 메뉴 보기 (' + hiddenCount + '개 숨김)' : '핵심 메뉴만 보기';
+    /* 같은 글자를 다시 쓰면 감시(MutationObserver)가 또 깨어나 무한 반복되므로 바뀔 때만 쓴다 */
+    var label = focus ? '전체 메뉴 보기 (' + hiddenCount + '개 숨김)' : '핵심 메뉴만 보기';
+    if (btn.textContent !== label) btn.textContent = label;
   }
 
   var timer = null;
