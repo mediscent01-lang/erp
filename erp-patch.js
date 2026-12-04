@@ -350,8 +350,11 @@
   <!-- 매출 등록 이력 -->
   <div class="card">
     <div class="card-header">
-      <h3 class="font-bold text-slate-700 text-sm">매출 등록 이력 (전체)</h3>
-      <span class="badge-soft" id="su-sale-count">0</span>
+      <h3 class="font-bold text-slate-700 text-sm">매출 등록 이력 (최신 날짜순)</h3>
+      <div class="flex items-center gap-2">
+        <input id="su-sale-q" class="input-field" style="width:190px" placeholder="날짜·제품·채널·메모 검색" oninput="suFilterSales(this.value)">
+        <span class="badge-soft" id="su-sale-count">0</span>
+      </div>
     </div>
     <div class="scroll-card-lg">
       <table><thead><tr>
@@ -965,15 +968,44 @@
   /* ─────────────────────────────────────────────
    * 매출 등록 이력 — 수정/삭제 버튼 포함
    * ───────────────────────────────────────────── */
+  /* 매출이 수천 건이라 한 번에 다 그리면 화면 전환이 수 초 걸린다 (2026-12-04):
+   * 최신 날짜순 100건만 그리고 「더 보기」로 늘린다. 검색은 전체 건에서 찾는다. */
+  let _suShow = 100;
+  let _suQ = '';
+  window.suFilterSales = function (q) { _suQ = String(q || '').trim().toLowerCase(); _suShow = 100; window.suRenderAllSales(); };
+  window.suMoreSales = function (all) { _suShow = all ? Infinity : _suShow + 200; window.suRenderAllSales(); };
+
   window.suRenderAllSales = function () {
     const tbody = document.getElementById('tbl-all-sales');
     const cntEl = document.getElementById('su-sale-count');
     if (!tbody) return;
-    const sales = [...(window.db?.txn?.T_SALE || [])].reverse();
-    if (cntEl) cntEl.textContent = sales.length;
-    tbody.innerHTML = sales.map(r => {
-      const prd  = (window.db?.master?.M_PRODUCT || []).find(p => String(p.productId) === String(r.productId));
-      const cust = (window.db?.master?.M_CUSTOMER || []).find(c => String(c.customerId) === String(r.customerId));
+    const prdMap = new Map((window.db?.master?.M_PRODUCT || []).map(p => [String(p.productId), p]));
+    const custMap = new Map((window.db?.master?.M_CUSTOMER || []).map(c => [String(c.customerId), c]));
+    /* 날짜 최신순, 같은 날짜면 나중에 입력한 것 먼저 */
+    let sales = (window.db?.txn?.T_SALE || []).map((r, i) => ({ r, i }))
+      .sort((a, b) => String(b.r.date || '').localeCompare(String(a.r.date || '')) || b.i - a.i)
+      .map(x => x.r);
+    const total = sales.length;
+    if (_suQ) {
+      sales = sales.filter(r => {
+        const prd = prdMap.get(String(r.productId)), cust = custMap.get(String(r.customerId));
+        return [r.date, r.note, r.lotNo, r.id, prd?.name, prd?.code, cust?.name, suGetChannel(r)]
+          .some(v => String(v || '').toLowerCase().includes(_suQ));
+      });
+    }
+    const matched = sales.length;
+    const shown = sales.slice(0, _suShow);
+    if (cntEl) cntEl.textContent = _suQ ? `${matched.toLocaleString()} / ${total.toLocaleString()}건` : `${total.toLocaleString()}건`;
+    const more = matched > shown.length
+      ? `<tr><td colspan="8" class="text-center py-3">
+          <span class="text-xs text-slate-500 mr-2">${shown.length.toLocaleString()} / ${matched.toLocaleString()}건 표시</span>
+          <button onclick="suMoreSales()" class="btn btn-secondary btn-sm">더 보기 (+200)</button>
+          <button onclick="suMoreSales(true)" class="btn btn-secondary btn-sm">전체 보기</button>
+        </td></tr>`
+      : '';
+    tbody.innerHTML = shown.map(r => {
+      const prd  = prdMap.get(String(r.productId));
+      const cust = custMap.get(String(r.customerId));
       const ch   = suGetChannel(r);
       const safeId = String(r.id).replace(/'/g, "\\'");
       return `<tr>
@@ -993,7 +1025,7 @@
           </div>
         </td>
       </tr>`;
-    }).join('') || '<tr><td colspan="8" class="text-center py-5 text-slate-400">매출 이력이 없습니다</td></tr>';
+    }).join('') + more || `<tr><td colspan="8" class="text-center py-5 text-slate-400">${_suQ ? '검색 결과가 없습니다' : '매출 이력이 없습니다'}</td></tr>`;
   };
 
   /* ─────────────────────────────────────────────
