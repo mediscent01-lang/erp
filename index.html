@@ -6,7 +6,6 @@
   <meta charset="UTF-8">
   <title>SHIFTI ERP · 클라우드 스마트 제조 시스템</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
   <script src="erp-icons.js?v=1.0.0"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
   <script>/* 엑셀(SheetJS 693KB)은 첫 화면을 그린 뒤 여유 시간에 받는다 (2026-12-04) */window.addEventListener('load',function(){var go=function(){if(window.XLSX||document.getElementById('sheetjs-lib'))return;var s=document.createElement('script');s.id='sheetjs-lib';s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';document.head.appendChild(s);};(window.requestIdleCallback||function(f){setTimeout(f,1500);})(go,{timeout:4000});});</script>
@@ -173,6 +172,8 @@
     .dash-alert-amber .dash-alert-num{color:#d97706}
     @media(max-width:900px){.dash-hero{grid-template-columns:1fr}.dash-hero-main::after{display:none}.dash-hero-stats{grid-template-columns:repeat(2,1fr)}}
   </style>
+  <!-- Tailwind: 미리 빌드한 CSS (2026-12-04, 다시 만들기는 tailwind.config.cjs 참고). 원래 CDN 스크립트가 넣던 자리와 같은 순서 -->
+  <link rel="stylesheet" href="erp-tailwind.css?v=1.0.0">
 </head>
 <body class="flex h-screen overflow-hidden">
 <aside class="w-60 bg-slate-900 flex flex-col shrink-0 overflow-y-auto">
