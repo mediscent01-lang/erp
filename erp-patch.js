@@ -309,13 +309,24 @@
 
     <!-- 분석 탭 -->
     <div class="flex gap-0 border-b border-slate-200 px-4">
-      <button id="su-atab-ch"  class="tab-btn active text-xs" onclick="suAnalysisTab('ch')">채널별</button>
+      <button id="su-atab-day" class="tab-btn active text-xs" onclick="suAnalysisTab('day')">일별 매출</button>
+      <button id="su-atab-ch"  class="tab-btn text-xs"        onclick="suAnalysisTab('ch')">채널별</button>
       <button id="su-atab-prd" class="tab-btn text-xs"        onclick="suAnalysisTab('prd')">제품별</button>
       <button id="su-atab-mon" class="tab-btn text-xs"        onclick="suAnalysisTab('mon')">월별 추이</button>
     </div>
 
+    <!-- 일별 매출 (2026-12-09): 날짜별 합계, 날짜를 누르면 그날 판매 내역 -->
+    <div id="su-apanel-day" class="overflow-x-auto">
+      <div class="px-4 pt-2 text-[11px] text-slate-400">날짜를 누르면 그날 판 제품이 펼쳐집니다. 기간은 위에서 바꿉니다.</div>
+      <table><thead><tr>
+        <th class="pl-4">일자</th><th>요일</th>
+        <th class="text-right">판매건수</th><th class="text-right">판매수량</th>
+        <th class="text-right">매출합계</th><th class="pr-4">채널</th>
+      </tr></thead><tbody id="tbl-daily-sales2"></tbody></table>
+    </div>
+
     <!-- 채널별 테이블 -->
-    <div id="su-apanel-ch" class="overflow-x-auto">
+    <div id="su-apanel-ch" class="hidden overflow-x-auto">
       <table><thead><tr>
         <th class="pl-4">채널</th><th>고객수</th>
         <th class="text-right">출고건수</th><th class="text-right">출고수량</th>
@@ -756,7 +767,7 @@
    * ───────────────────────────────────────────── */
 
   /* 현재 활성 분석 탭 상태 */
-  let _suActiveTab = 'ch';
+  let _suActiveTab = 'day';
   let _suMonthlyChart = null;
 
   /* 기간 단축 버튼 */
@@ -778,7 +789,7 @@
   /* 분석 탭 전환 */
   window.suAnalysisTab = function (t) {
     _suActiveTab = t;
-    ['ch','prd','mon'].forEach(k => {
+    ['day','ch','prd','mon'].forEach(k => {
       document.getElementById('su-apanel-' + k)?.classList.toggle('hidden', k !== t);
       document.getElementById('su-atab-'   + k)?.classList.toggle('active', k === t);
     });
@@ -803,8 +814,78 @@
     return '기타';
   }
 
+  /* ── 일별 매출 (2026-12-09) ── 기간 필터 안의 판매를 날짜별로 묶는다. 최신 날짜가 위. */
+  const _suDayOpen = new Set();
+  let _suDayShow = 60;
+  window.suToggleDay = function (d) { _suDayOpen.has(d) ? _suDayOpen.delete(d) : _suDayOpen.add(d); suRenderDailySales(); };
+  window.suMoreDays = function (all) { _suDayShow = all ? Infinity : _suDayShow + 120; suRenderDailySales(); };
+  function suRenderDailySales (salesIn) {
+    const tbody = document.getElementById('tbl-daily-sales2');
+    if (!tbody) return;
+    const sales = salesIn || suFilteredSales();
+    const prdMap = new Map((window.db?.master?.M_PRODUCT || []).map(p => [String(p.productId), p]));
+    const custCh = new Map((window.db?.master?.M_CUSTOMER || []).map(c => [String(c.customerId), c.channel]));
+    const chOf = r => custCh.get(String(r.customerId)) || suGetChannel(r);
+    const dayMap = new Map();
+    sales.forEach(r => {
+      const d = r.date || '(일자 없음)';
+      let o = dayMap.get(d);
+      if (!o) { o = { d, cnt: 0, qty: 0, amount: 0, ch: {}, rows: [] }; dayMap.set(d, o); }
+      const a = Number(r.amount) || 0;
+      o.cnt++; o.qty += Number(r.qty) || 0; o.amount += a; o.rows.push(r);
+      const c = chOf(r); o.ch[c] = (o.ch[c] || 0) + a;
+    });
+    const days = [...dayMap.values()].sort((a, b) => b.d.localeCompare(a.d));
+    const shown = days.slice(0, _suDayShow);
+    const yoil = ['일', '월', '화', '수', '목', '금', '토'];
+    const won = n => Math.round(n).toLocaleString() + '원';
+    let html = shown.map(o => {
+      const open = _suDayOpen.has(o.d);
+      const t = new Date(o.d + 'T00:00:00');
+      const w = isNaN(t) ? '-' : yoil[t.getDay()];
+      const wCls = w === '일' ? 'text-rose-500' : w === '토' ? 'text-blue-500' : 'text-slate-500';
+      const chTxt = Object.entries(o.ch).sort((a, b) => b[1] - a[1]).map(([c, a]) => Object.keys(o.ch).length > 1 ? c + ' ' + won(a) : c).join(' · ');
+      let row = `<tr onclick="suToggleDay('${_h(o.d)}')" style="cursor:pointer" class="${open ? 'bg-slate-50' : ''}">
+        <td class="pl-4 text-xs font-bold mono">${open ? '▾' : '▸'} ${_h(o.d)}</td>
+        <td class="text-xs ${wCls}">${w}</td>
+        <td class="text-right">${o.cnt}건</td>
+        <td class="text-right">${o.qty.toLocaleString()}</td>
+        <td class="text-right font-bold">${won(o.amount)}</td>
+        <td class="text-xs text-slate-500 pr-4">${_h(chTxt)}</td>
+      </tr>`;
+      if (open) {
+        const items = o.rows.slice().sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0));
+        row += `<tr class="bg-slate-50"><td colspan="6" class="pl-8 pr-4 pb-3 pt-1">
+          <table style="width:100%"><thead><tr>
+            <th class="pl-2">제품</th><th>채널</th><th class="text-right">수량</th><th class="text-right">단가</th><th class="text-right pr-2">매출</th>
+          </tr></thead><tbody>${items.map(r => {
+            const prd = prdMap.get(String(r.productId));
+            const q = Number(r.qty) || 0, a = Number(r.amount) || 0;
+            return `<tr>
+              <td class="pl-2 text-xs font-bold">${_h(prd?.name || (r.note?.split('/')[1]?.trim() || '제품 미지정'))}</td>
+              <td class="text-xs">${_h(chOf(r))}</td>
+              <td class="text-right text-xs">${q}</td>
+              <td class="text-right text-xs">${q ? Math.round(a / q).toLocaleString() : '-'}</td>
+              <td class="text-right text-xs font-bold pr-2">${won(a)}</td>
+            </tr>`;
+          }).join('')}</tbody></table>
+        </td></tr>`;
+      }
+      return row;
+    }).join('');
+    if (days.length > shown.length) {
+      html += `<tr><td colspan="6" class="text-center py-3">
+        <span class="text-xs text-slate-500 mr-2">${shown.length} / ${days.length}일 표시</span>
+        <button onclick="suMoreDays()" class="btn btn-secondary btn-sm">더 보기 (+120일)</button>
+        <button onclick="suMoreDays(true)" class="btn btn-secondary btn-sm">전체 보기</button>
+      </td></tr>`;
+    }
+    tbody.innerHTML = html || '<tr><td colspan="6" class="text-center py-5 text-slate-400">데이터 없음</td></tr>';
+  }
+
   window.suRenderChannelAnalysis = function () {
     const sales = suFilteredSales();
+    suRenderDailySales(sales);
     const totalRevenue = sales.reduce((s, r) => s + (Number(r.amount) || 0), 0);
     const totalQty     = sales.reduce((s, r) => s + (Number(r.qty)    || 0), 0);
 
