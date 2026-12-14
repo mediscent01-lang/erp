@@ -1,6 +1,8 @@
 /* SHIFTI ERP 설치형 앱(PWA) 연결 — 2026-12-14
    1) 서비스 워커 등록: 인터넷이 끊겼을 때 안내 화면만 담당한다(sw.js). ERP 화면·데이터는 저장하지 않는다.
-   2) 설치할 수 있는 기기에서만 「앱으로 설치」 버튼을 보여준다(왼쪽 메뉴 맨 아래, 휴대폰은 상단 줄 아래 한 줄 안내, 로그인 창).
+   2) 「앱으로 설치」 버튼: 왼쪽 메뉴 맨 아래, 휴대폰은 상단 줄 아래 한 줄 안내, 로그인 창.
+      이미 앱으로 열려 있을 때만 숨긴다. 브라우저가 설치 창을 주면 그 창을 띄우고,
+      설치 창을 주지 않는 브라우저(앱 안에 들어 있는 브라우저, 아이폰 등)에서는 설치 방법을 안내한다.
       화면을 덮는 창은 자동으로 띄우지 않는다.
    되돌리려면 index.html 의 PWA 묶음과 이 파일을 부르는 줄을 지운다. */
 (function () {
@@ -8,7 +10,7 @@
   if (typeof window === 'undefined' || !window.document || !window.navigator) return;
   var doc = window.document, nav = window.navigator;
   var deferred = null;          // 브라우저가 건네준 설치 창(안드로이드·PC 크롬/엣지/삼성 인터넷)
-  var BTN_ID = 'pwa-install-btn', LOGIN_BTN_ID = 'pwa-install-login', GUIDE_ID = 'pwa-ios-guide';
+  var BTN_ID = 'pwa-install-btn', LOGIN_BTN_ID = 'pwa-install-login', GUIDE_ID = 'pwa-install-guide';
   var STRIP_ID = 'pwa-install-strip', STRIP_KEY = 'shifti_pwa_strip_hidden_until';
 
   function isStandalone() {
@@ -20,7 +22,8 @@
     var ua = nav.userAgent || '';
     return /iphone|ipad|ipod/i.test(ua) || (nav.platform === 'MacIntel' && nav.maxTouchPoints > 1);
   }
-  function canInstall() { return !isStandalone() && (!!deferred || isIOS()); }
+  function isAndroid() { return /android/i.test(nav.userAgent || ''); }
+  function canInstall() { return !isStandalone(); }   // 이미 앱으로 열려 있으면 버튼이 필요 없다
 
   /* ---------- 서비스 워커 ---------- */
   function registerWorker() {
@@ -32,27 +35,53 @@
     });
   }
 
-  /* ---------- 아이폰·아이패드 안내 ---------- */
-  function showIOSGuide() {
+  /* ---------- 설치 방법 안내 (브라우저가 설치 창을 주지 않을 때) ---------- */
+  function guideContent() {
+    var host = String(window.location.host || 'erp.mediscent.co.kr').replace(/[^\w.:-]/g, '');
+    if (isIOS()) {
+      return { title: '아이폰·아이패드에 설치', lead: '', steps: [
+        '<b>사파리</b>에서 ' + host + ' 을 엽니다',
+        '주소창 옆 <b>⋯ 버튼</b> → <b>「공유」</b>를 누릅니다<br><span style="color:#64748b">(네모에서 화살표가 올라가는 공유 아이콘이 바로 보이면 그것을 누릅니다)</span>',
+        '목록을 아래로 내려 <b>「홈 화면에 추가」</b> → <b>「추가」</b>를 누릅니다'
+      ], note: '카카오톡·네이버 앱 안에서 연 화면이면 사파리로 다시 열어 주세요.' };
+    }
+    if (isAndroid()) {
+      return { title: '휴대폰에 설치', lead: '이 화면에서는 설치 창을 바로 띄울 수 없습니다.', steps: [
+        '<b>크롬</b>이나 <b>삼성 인터넷</b>에서 ' + host + ' 을 엽니다',
+        '브라우저 <b>메뉴(⋮ 또는 ≡)</b>를 누릅니다',
+        '<b>「앱 설치」</b> 또는 <b>「홈 화면에 추가」</b>를 고릅니다'
+      ], note: '카카오톡·네이버 앱 안에서 연 화면이면 크롬으로 다시 열어 주세요.' };
+    }
+    return { title: 'PC에 설치', lead: '이 창에서는 설치 창을 바로 띄울 수 없습니다.', steps: [
+      '<b>크롬</b>이나 <b>엣지</b>에서 ' + host + ' 을 엽니다',
+      '주소창 오른쪽 끝의 <b>설치 아이콘</b>을 누릅니다',
+      '<b>「설치」</b>를 누릅니다'
+    ], note: '아이콘이 없으면 브라우저 메뉴(⋮ 또는 ⋯)에서 「앱으로 설치」를 찾으세요.' };
+  }
+  function showGuide() {
     if (doc.getElementById(GUIDE_ID)) return;
+    var c = guideContent();
     var d = doc.createElement('div');
     d.id = GUIDE_ID;
     d.setAttribute('role', 'dialog');
     d.setAttribute('aria-modal', 'true');
     d.setAttribute('aria-label', '앱 설치 방법');
     d.style.cssText = 'position:fixed;inset:0;z-index:10001;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.72);padding:20px;box-sizing:border-box';
-    d.innerHTML = '<div style="background:#fff;border-radius:16px;padding:26px 24px;width:100%;max-width:320px;font-family:Pretendard,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.4)">'
-      + '<div style="font-size:16px;font-weight:900;color:#0f172a;margin-bottom:12px">홈 화면에 앱으로 추가</div>'
-      + '<ol style="margin:0 0 18px;padding-left:20px;font-size:13px;line-height:1.9;color:#334155">'
-      + '<li>화면 아래(또는 위)의 <b>공유 버튼</b>을 누릅니다</li>'
-      + '<li><b>「홈 화면에 추가」</b>를 고릅니다</li>'
-      + '<li>오른쪽 위 <b>「추가」</b>를 누릅니다</li>'
+    d.innerHTML = '<div style="background:#fff;border-radius:16px;padding:26px 24px;width:100%;max-width:340px;font-family:Pretendard,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.4);word-break:keep-all">'
+      + '<div style="font-size:16px;font-weight:900;color:#0f172a;margin-bottom:8px">' + c.title + '</div>'
+      + (c.lead ? '<div style="font-size:12.5px;line-height:1.5;color:#64748b;margin-bottom:10px">' + c.lead + ' 아래 순서로 설치하세요.</div>' : '')
+      + '<ol style="margin:0 0 12px;padding-left:20px;font-size:13px;line-height:1.9;color:#334155;list-style:decimal">'
+      + c.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('')
       + '</ol>'
+      + '<div style="font-size:12px;line-height:1.6;color:#64748b;margin-bottom:18px">'
+      + (c.note ? c.note + '<br>' : '')
+      + '이미 설치했다면 홈 화면(바탕 화면)의 SHIFTI ERP 아이콘으로 여세요.</div>'
       + '<button type="button" data-close style="width:100%;background:var(--color-accent,#0d9488);color:#fff;border:0;border-radius:8px;padding:11px;font-size:13px;font-weight:800;cursor:pointer">확인</button>'
       + '</div>';
     d.addEventListener('click', function (ev) {
       if (ev.target === d || (ev.target.hasAttribute && ev.target.hasAttribute('data-close'))) d.remove();
     });
+    d.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') d.remove(); });
     doc.body.appendChild(d);
     var b = d.querySelector('[data-close]');
     if (b && b.focus) b.focus();
@@ -65,29 +94,49 @@
       deferred = null;                       // 설치 창은 한 번만 쓸 수 있다
       p.prompt();
       if (p.userChoice && p.userChoice.then) p.userChoice.then(refresh, refresh);
-      else refresh();
       return;
     }
-    if (isIOS()) showIOSGuide();
+    showGuide();
   }
 
   /* ---------- 버튼 놓기 ---------- */
-  /* 왼쪽 메뉴 맨 아래 묶음의 첫 줄. 상단 줄은 1280px 폭에서 이미 꽉 차 있어 버튼을 더하면 제목·날짜가 두 줄로 밀린다. */
+  /* 왼쪽 메뉴 맨 아래 묶음의 첫 줄. 상단 줄은 1280px 폭에서 이미 꽉 차 있어 버튼을 더하면 제목·날짜가 두 줄로 밀린다.
+     글자에 text-xs 를 붙여 두면 메뉴가 좁게 접히는 폭(768~1023px)에서 다른 버튼처럼 글자가 숨고 아이콘만 남는다. */
+  /* 메뉴 맨 아래 묶음(div.p-3)을 찾는다. 다른 스크립트가 로드 뒤에 메뉴 항목을 옮기므로
+     "마지막 자식"으로 찾으면 엉뚱한 메뉴 항목 안에 들어간다 — 반드시 이 묶음을 직접 찾는다. */
+  function sidebarFoot(aside) {
+    var kids = aside.children, foot = null;
+    for (var i = 0; i < kids.length; i++) {
+      if (kids[i].tagName === 'DIV' && kids[i].classList && kids[i].classList.contains('p-3')) foot = kids[i];
+    }
+    return foot;
+  }
   function sidebarButton() {
     var aside = doc.querySelector('aside');
     if (!aside) return;
     var b = doc.getElementById(BTN_ID);
     if (!canInstall()) { if (b) b.remove(); return; }
-    if (b) return;
-    var foot = aside.lastElementChild;
-    if (!foot || foot.tagName === 'NAV') return;
+    var foot = sidebarFoot(aside);
+    if (!foot) { if (b) b.remove(); return; }
+    if (b) {                                  // 이미 있으면 자리만 확인한다
+      if (b.parentNode !== foot) foot.insertBefore(b, foot.firstChild);
+      return;
+    }
     b = doc.createElement('button');
     b.id = BTN_ID;
     b.type = 'button';
     b.title = '이 기기에 SHIFTI ERP를 앱으로 설치합니다';
-    b.style.cssText = 'display:block;width:100%;font-size:12px;font-weight:700;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:6px 0;cursor:pointer';
-    b.textContent = '📲 앱으로 설치';
-    b.addEventListener('click', install);
+    b.setAttribute('aria-label', '앱으로 설치');
+    b.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;min-height:30px;white-space:nowrap;overflow:hidden;font-weight:700;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.4);border-radius:4px;padding:6px 0;cursor:pointer';
+    var ico = doc.createElement('span');
+    ico.setAttribute('aria-hidden', 'true');
+    ico.style.cssText = 'font-size:13px;line-height:1';
+    ico.textContent = '📲';
+    var label = doc.createElement('span');
+    label.className = 'text-xs';
+    label.textContent = ' 앱으로 설치';
+    b.appendChild(ico); b.appendChild(label);
+    b.addEventListener('click', function (ev) { ev.stopPropagation(); install(); });
     foot.insertBefore(b, foot.firstChild);
   }
   function loginButton() {
@@ -153,6 +202,8 @@
   });
   window.addEventListener('appinstalled', function () {
     deferred = null;
+    var g = doc.getElementById(GUIDE_ID);
+    if (g) g.remove();
     refresh();
     if (typeof window.toast === 'function') { try { window.toast('앱이 설치되었습니다. 홈 화면의 SHIFTI ERP 아이콘으로 여세요.', 'success'); } catch (e) {} }
   });
@@ -164,6 +215,9 @@
     if (window.MutationObserver && doc.body) {
       try { new MutationObserver(refresh).observe(doc.body, { childList: true }); } catch (e) {}
     }
+    // 다른 스크립트가 로드 뒤에 메뉴를 다시 짜므로 조금 뒤에 자리를 한 번 더 확인한다
+    window.setTimeout(refresh, 1500);
+    window.setTimeout(refresh, 5000);
     // 창 폭이 바뀌면(휴대폰 ↔ PC 화면) 버튼 위치를 다시 정한다
     var timer = null;
     window.addEventListener('resize', function () {
