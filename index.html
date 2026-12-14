@@ -6,6 +6,17 @@
   <meta charset="UTF-8">
   <title>SHIFTI ERP · 클라우드 스마트 제조 시스템</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 설치형 앱(PWA) 설정 (2026-12-14). 되돌리려면 이 묶음과 맨 아래 erp-pwa.js 줄을 지운다 -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0f2a23">
+  <meta name="application-name" content="SHIFTI ERP">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SHIFTI ERP">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="icons/favicon-96.png">
   <script src="erp-icons.js?v=1.0.0"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1"></script>
   <script>/* 엑셀(SheetJS 693KB)은 첫 화면을 그린 뒤 여유 시간에 받는다 (2026-12-04) */window.addEventListener('load',function(){var go=function(){if(window.XLSX||document.getElementById('sheetjs-lib'))return;var s=document.createElement('script');s.id='sheetjs-lib';s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';document.head.appendChild(s);};(window.requestIdleCallback||function(f){setTimeout(f,1500);})(go,{timeout:4000});});</script>
@@ -7874,6 +7885,7 @@ window.addEventListener('load', function () {
   <script src="erp-v42-production.js?v=4.2.0"></script>
   <script src="erp-menu-focus.js?v=1.0.1"></script>
   <script src="erp-voice-search.js?v=1.0.0"></script>
+  <script src="erp-pwa.js?v=1.0.0"></script>
 </body>
  
 </html>
