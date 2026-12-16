@@ -1,0 +1,90 @@
+/* ═══════════════════════════════════════════════════════
+ * 가독성·색 구분 (2026-12-16) — erp-skin.css 다음에 읽는다
+ *  1) 표 글자 진하게  2) 재고 구분 색(원료·포장재·벌크·완제품)
+ *  3) 재고 수량 상태 색(없음·적음·충분)  4) 위치 재고 칸 색  5) 매출분석(si-*)
+ * ═══════════════════════════════════════════════════════ */
+
+/* 1) 표 글자: 연회색 → 진하게 */
+html[data-erp-skin="core"] main thead th { color: #334155 !important; font-weight: 700 !important; }
+html[data-erp-skin="core"] main tbody td { color: #1e293b; }
+html[data-erp-skin="core"] main tbody td.text-slate-400,
+html[data-erp-skin="core"] main tbody td .text-slate-400 { color: #64748b !important; }
+
+/* 2) 재고 구분 배지 */
+.ci-type { display: inline-block; font-size: 10.5px; font-weight: 800; letter-spacing: .02em; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+.ci-type-RAW  { background: #dcfce7 !important; color: #166534 !important; border-color: #86efac; }
+.ci-type-PACK { background: #fef3c7 !important; color: #92400e !important; border-color: #fcd34d; }
+.ci-type-BULK { background: #ede9fe !important; color: #5b21b6 !important; border-color: #c4b5fd; }
+.ci-type-FGT  { background: #dbeafe !important; color: #1e40af !important; border-color: #93c5fd; }
+html[data-erp-skin="core"] tr.ci-row-RAW  td:first-child { box-shadow: inset 4px 0 0 #22c55e; }
+html[data-erp-skin="core"] tr.ci-row-PACK td:first-child { box-shadow: inset 4px 0 0 #f59e0b; }
+html[data-erp-skin="core"] tr.ci-row-BULK td:first-child { box-shadow: inset 4px 0 0 #8b5cf6; }
+html[data-erp-skin="core"] tr.ci-row-FGT  td:first-child { box-shadow: inset 4px 0 0 #3b82f6; }
+
+/* 3) 수량 상태 */
+.ci-qty { display: inline-block; min-width: 44px; text-align: right; font-weight: 800; padding: 1px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+.ci-qty-zero { background: #fee2e2; color: #b91c1c !important; }
+.ci-qty-low  { background: #fef3c7; color: #b45309 !important; }
+.ci-qty-ok   { color: #15803d !important; }
+.ci-money { font-weight: 700; color: #0f2a23 !important; font-variant-numeric: tabular-nums; }
+.ci-legend { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 11px; color: #334155; padding: 6px 16px; border-bottom: 1px solid #eef2f1; }
+.ci-legend .ci-type, .ci-legend .ci-qty { font-size: 10.5px; }
+
+/* 4) 위치 재고 칸 */
+.ci-loc { display: inline-block; min-width: 40px; text-align: right; padding: 2px 8px; border-radius: 6px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ci-loc-공장 { background: #eef2ff; color: #3730a3 !important; }
+.ci-loc-물류센터 { background: #e0f2fe; color: #075985 !important; }
+.ci-loc-매장 { background: #dcfce7; color: #166534 !important; }
+.ci-loc-none { color: #cbd5e1 !important; font-weight: 600; background: transparent; }
+.ci-loc-low { box-shadow: inset 0 0 0 1.5px #f59e0b; }
+.ci-short { font-weight: 900; color: #b91c1c !important; background: #fee2e2; padding: 1px 8px; border-radius: 6px; }
+
+/* 5) 매출분석 */
+.si-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 1100px) { .si-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .si-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.si-kpi { border: 1px solid #e2e8f0; border-top: 4px solid var(--k); border-radius: 10px; padding: 10px 12px; background: #fff; }
+.si-kpi-l { font-size: 11px; font-weight: 800; color: var(--k); }
+.si-kpi-v { font-size: 22px; font-weight: 900; color: #0f172a; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.si-kpi-v small { font-size: 11px; font-weight: 600; color: #64748b; margin-left: 3px; }
+.si-kpi-s { font-size: 11px; color: #475569; font-weight: 600; }
+.si-mix { display: grid; gap: 12px; }
+.si-mix-row { background: #f8faf9; border: 1px solid #e6ecea; border-radius: 10px; padding: 10px 12px; }
+.si-mix-row.si-sub { margin-left: 22px; background: #f5f8ff; border-color: #dbe6fb; }
+.si-mix-h { font-size: 12px; font-weight: 800; color: #0f172a; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+.si-mix-h span { font-weight: 600; color: #475569; margin-left: 6px; }
+.si-stack { display: flex; width: 100%; border-radius: 6px; overflow: hidden; background: #e5e7eb; }
+.si-stack span { display: block; height: 100%; min-width: 2px; border-right: 1px solid rgba(255,255,255,.7); }
+.si-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 7px; font-size: 11.5px; color: #1f2937; }
+.si-leg { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.si-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.si-leg em { font-style: normal; color: #64748b; font-weight: 700; }
+.si-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: 0; }
+.si-table td { font-size: 12px; }
+html[data-erp-skin="core"] .si-table tr.si-grp td { background: var(--gs) !important; color: var(--gi) !important; font-weight: 900; border-top: 2px solid var(--g); }
+html[data-erp-skin="core"] .si-table tr.si-total td { background: #f1f5f9 !important; font-weight: 900; color: #0f172a; border-top: 2px solid #cbd5e1; }
+.si-amt { font-weight: 800; color: #0f172a; }
+.si-mute { color: #64748b !important; }
+.si-zero { color: #cbd5e1 !important; }
+.si-bar { display: flex; align-items: center; gap: 8px; }
+.si-bar > div { flex: 1; height: 8px; border-radius: 99px; background: #eef2f1; overflow: hidden; min-width: 60px; }
+.si-bar > div span { display: block; height: 100%; border-radius: 99px; }
+.si-bar b { font-size: 11.5px; color: #1f2937; min-width: 40px; text-align: right; }
+.si-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.si-chip { font-size: 10.5px; background: #f1f5f9; color: #334155; border-radius: 99px; padding: 1px 8px; white-space: nowrap; }
+.si-chip b { color: #0f172a; }
+.si-cat { display: inline-block; font-size: 10.5px; font-weight: 800; padding: 1px 8px; border-radius: 99px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, white); border: 1px solid color-mix(in srgb, var(--c) 40%, white); white-space: nowrap; }
+.si-rank { color: #94a3b8; font-weight: 800; }
+.si-rank.top { color: #c8963e; }
+.si-delta { font-weight: 800; font-size: 11.5px; padding: 1px 7px; border-radius: 6px; }
+.si-delta.up { color: #15803d; background: #dcfce7; }
+.si-delta.down { color: #b91c1c; background: #fee2e2; }
+.si-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.si-seg { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 8px; overflow: hidden; }
+.si-seg button { font-size: 12px; font-weight: 700; padding: 5px 12px; color: #334155; background: #fff; border-right: 1px solid #e2e8f0; }
+.si-seg button:last-child { border-right: 0; }
+.si-seg button.on { background: #187f65; color: #fff; }
+.si-hint { font-size: 11px; color: #475569; margin-left: auto; display: inline-flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; }
+.pl-8 { padding-left: 2rem !important; }
+html[data-erp-skin="core"] tr.ci-row-empty td { opacity: .55; }
+html[data-erp-skin="core"] tr.ci-row-empty td:nth-child(4) { opacity: 1; }

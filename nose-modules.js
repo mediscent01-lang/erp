@@ -2131,11 +2131,10 @@ window.renderLocPage=function(){
     return head + keys.map(function(id){
       var m = master.find(function(x){ return String(x[idk])===String(isNaN(Number(id))?id:Number(id)) || String(x[idk])===String(id); });
       var a = agg[id], tot = N(a['공장'])+N(a['물류센터'])+N(a['매장']);
+      var cell = function(loc){ var v = N(a[loc]); return '<td class="text-right text-xs"><span class="ci-loc '+(v>0?'ci-loc-'+loc+(v<3?' ci-loc-low':''):'ci-loc-none')+'">'+(v>0?v.toLocaleString():'–')+'</span></td>'; };
       return '<tr><td class="pl-3 text-xs font-bold">'+E(m?m.name:id)+'</td>'+
-        '<td class="text-right text-xs">'+N(a['공장']).toLocaleString()+'</td>'+
-        '<td class="text-right text-xs" style="color:#3d6f91;font-weight:800">'+N(a['물류센터']).toLocaleString()+'</td>'+
-        '<td class="text-right text-xs" style="color:#0f766e;font-weight:800">'+N(a['매장']).toLocaleString()+'</td>'+
-        '<td class="text-right pr-3 text-xs font-bold">'+tot.toLocaleString()+'</td></tr>';
+        cell('공장')+cell('물류센터')+cell('매장')+
+        '<td class="text-right pr-3 text-xs"><span class="ci-qty '+(tot<=0?'ci-qty-zero':tot<10?'ci-qty-low':'ci-qty-ok')+'">'+tot.toLocaleString()+'</span></td></tr>';
     }).join('');
   }
   var rows = buildRows('FGT_LOT','productId', db.master.M_PRODUCT||[], '완제품','🏭');

@@ -3862,13 +3862,15 @@ function initNewPage(pageId) {
       const name = itemNameFromLot(l.type, l);
       const evalAmt = num(l.remaining) * num(l.unitCost);
       const expClass = l.expDate ? (daysBetween(new Date(), parseDate(l.expDate)) <= 30 ? 'exp-caution' : '') : '';
-      return '<tr>' +
-      '<td class="pl-4"><span class="badge-soft">' + esc(l.type) + '</span></td>' +
+      const rem = num(l.remaining), lowAt = ({FGT:10,PACK:100,RAW:500,BULK:500})[l.type] || 10;
+      const qCls = rem <= 0 ? 'ci-qty-zero' : rem < lowAt ? 'ci-qty-low' : 'ci-qty-ok';
+      return '<tr class="ci-row-' + esc(l.type) + (rem <= 0 ? ' ci-row-empty' : '') + '">' +
+      '<td class="pl-4"><span class="ci-type ci-type-' + esc(l.type) + '">' + ({RAW:'원료',PACK:'포장재',BULK:'벌크',FGT:'완제품'}[l.type]||esc(l.type)) + '</span></td>' +
       '<td class="font-bold text-xs">' + esc(name) + '</td>' +
       '<td><span class="' + lotClass(l.type) + '">' + esc(l.lotNo || '-') + '</span></td>' +
-      '<td class="text-right">' + esc(l.remaining || 0) + '</td>' +
+      '<td class="text-right"><span class="ci-qty ' + qCls + '">' + rem.toLocaleString() + '</span></td>' +
       '<td class="text-right">' + fmt(l.unitCost || 0) + '</td>' +
-      '<td class="text-right">' + fmt(evalAmt) + '</td>' +
+      '<td class="text-right ci-money">' + fmt(evalAmt) + '</td>' +
       '<td class="text-xs">' + esc(l.dateIn || l.date || '-') + '</td>' +
       '<td class="text-xs ' + expClass + '">' + esc(l.expDate || '-') + '</td>' +
       '<td class="text-right">' + statusBadge(l.status || 'OK') + '</td>' +
@@ -3876,6 +3878,12 @@ function initNewPage(pageId) {
       '</tr>';
     }).join('') || '<tr><td colspan="10" class="text-center py-5 text-slate-400">조건에 맞는 재고가 없습니다</td></tr>';
     const cnt = document.getElementById('stock-count'); if(cnt) cnt.innerText = rows.length;
+    const tbl = tbody.closest('table'), box = tbl && tbl.parentNode;
+    if(box && !document.getElementById('ci-stock-legend')){ const lg = document.createElement('div'); lg.id = 'ci-stock-legend'; lg.className = 'ci-legend';
+      lg.innerHTML = '<b>구분</b> <span class="ci-type ci-type-RAW">원료</span><span class="ci-type ci-type-PACK">포장재</span><span class="ci-type ci-type-BULK">벌크</span><span class="ci-type ci-type-FGT">완제품</span>' +
+        '<span style="margin-left:12px"><b>잔량</b></span> <span class="ci-qty ci-qty-ok">충분</span><span class="ci-qty ci-qty-low">적음</span><span class="ci-qty ci-qty-zero">0</span>' +
+        '<span style="color:#64748b">적음 기준: 완제품 10개 · 포장재 100개 · 원료·벌크 500g 미만 (LOT 단위)</span>';
+      box.parentNode.insertBefore(lg, box); }
   }
 
   function updateSelectors(){
@@ -5011,7 +5019,7 @@ function initNewPage(pageId) {
     fillSafetyItems();
     const tbody=document.getElementById('tbl-safety2'); if(!tbody) return;
     const rows = (db.master.M_SAFETY_STOCK||[]).map(x => ({...x, current: totalStock(x.type, x.itemId)})).filter(x => n(x.current) < n(x.minQty));
-    tbody.innerHTML = rows.map(r => `<tr><td class="pl-3"><span class="badge-soft">${esc(r.type)}</span></td><td class="text-xs font-bold">${esc(masterName(r.type,r.itemId))}</td><td class="text-right">${esc(r.current)}</td><td class="text-right">${esc(r.minQty)}</td><td class="text-right text-red-500 font-bold">${esc(n(r.minQty)-n(r.current))}</td></tr>`).join('') || '<tr><td colspan="5" class="text-center py-4 text-slate-400">부족 품목 없음</td></tr>';
+    tbody.innerHTML = rows.map(r => `<tr class="ci-row-${esc(r.type)}"><td class="pl-3"><span class="ci-type ci-type-${esc(r.type)}">${({RAW:'원료',PACK:'포장재',BULK:'벌크',FGT:'완제품'}[r.type]||esc(r.type))}</span></td><td class="text-xs font-bold">${esc(masterName(r.type,r.itemId))}</td><td class="text-right"><span class="ci-qty ${n(r.current)<=0?'ci-qty-zero':'ci-qty-low'}">${esc(r.current)}</span></td><td class="text-right">${esc(r.minQty)}</td><td class="text-right"><span class="ci-short">${esc(n(r.minQty)-n(r.current))}</span></td></tr>`).join('') || '<tr><td colspan="5" class="text-center py-4 text-slate-400">부족 품목 없음</td></tr>';
   }
   function renderChannelPage(){
     const tbody=document.getElementById('tbl-channel2'); if(!tbody) return;
@@ -7880,11 +7888,13 @@ window.addEventListener('load', function () {
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="astryx-tokens.css?v=0.7.14">
   <link rel="stylesheet" href="erp-skin.css?v=2.0.0">
+  <link rel="stylesheet" href="erp-color.css?v=1.0.0">
   <link rel="stylesheet" href="erp-theme-core.css?v=2.1.0">
   <script src="erp-motion.js?v=1.0.0"></script>
   <script src="erp-v42-production.js?v=4.2.0"></script>
   <script src="erp-menu-focus.js?v=1.0.1"></script>
   <script src="erp-voice-search.js?v=1.0.0"></script>
+  <script src="erp-sales-insight.js?v=1.0.0"></script>
   <script src="erp-pwa.js?v=1.0.1"></script>
 </body>
  
