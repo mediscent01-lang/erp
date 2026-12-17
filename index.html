@@ -3235,13 +3235,14 @@ function renderStockLedger() {
   const to = document.getElementById('sl-to')?.value||'9999-12-31';
   const tbody = document.getElementById('tbl-ledger');
   if (!tbody) return;
+  /* 잔량은 품목별로 따로 더한다(조회 기간 안의 입출고 누계) */
   const entries = buildLedgerEntries(type, from, to);
   const badge = a =>
     a==='입고'||a==='생산입고'||a==='조정입고' ? '<span class="badge-soft" style="background:#d1fae5;color:#059669">'+a+'</span>'
     : '<span class="badge-soft" style="background:#fee2e2;color:#dc2626">'+a+'</span>';
-  let running = 0;
+  const runBy = {};
   tbody.innerHTML = entries.map(e => {
-    running += e.inQty - e.outQty;
+    const running = runBy[e.name] = Math.round(((runBy[e.name]||0) + e.inQty - e.outQty) * 1000) / 1000;
     return '<tr><td class="pl-3 text-xs">'+e.date+'</td><td class="text-xs">'+badge(e.action)+'</td>'+
       '<td class="text-xs font-bold">'+escH(e.name)+'</td><td class="mono text-[10px]">'+escH(e.lot)+'</td>'+
       '<td class="text-right '+(e.inQty?'text-emerald-600 font-bold':'')+'">'+(e.inQty||'-')+'</td>'+
