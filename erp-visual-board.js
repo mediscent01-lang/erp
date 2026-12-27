@@ -1,5 +1,5 @@
 /* =========================================================================
- * SHIFTI ERP 경영 차트판 (홈 바로 아래 메뉴) — 2026-12-27 v1.0.0
+ * SHIFTI ERP 경영 차트판 (홈 바로 아래 메뉴) — 2026-12-27 v1.0.1
  * - 목표 달성, 향 순위 변화, 돈의 흐름, 요일별 매출, 재고 과부족, 할 일을 차트로 보여 준다.
  * - window.db 를 읽기만 한다. ERP 데이터를 저장·수정하지 않고 외부로 보내지 않는다.
  * - 목표값과 할 일 체크만 이 브라우저(localStorage 'shiftiViz_*')에 저장한다.
@@ -160,14 +160,14 @@ function draw(){
  else{$('h3').textContent='향별 순위를 매길 매출이 없습니다';$('p3').textContent='이 기간의 매출에는 향 이름이 기록돼 있지 않습니다.';$('c3').innerHTML=''}
  // 슬로프 2: 같은 기간 매출액
  const hv=st.scent&&names.includes(st.scent)?st.scent:big?.n;
- if(hv&&hasP&&pg&&g){const o=dl.find(x=>x.n===hv);$('h4').textContent=!o.a?`${PL}에 안 팔린 ${josa(hv,'이','가')} ${manw(o.b)} 팔렸습니다`:!o.b?`${PL}에 ${manw(o.a)} 팔린 ${josa(hv,'이','가')} ${ml(st.m)}에는 안 팔렸습니다`:`${hv} 매출은 ${manw(o.a)}에서 ${josa(man(o.b)+'원','으로','로')} ${o.d<0?'줄었습니다':o.d>0?'늘었습니다':'같습니다'}`;const dn=dl.filter(x=>x.d<0).length;$('p4').textContent=`${PL}와 비교한 향별 매출액입니다. ${names.length}개 향 중 ${dn}개가 줄었습니다.`;
+ if(hv&&hasP&&pg&&g){const o=dl.find(x=>x.n===hv);$('h4').textContent=!o.a?`${PL}에 안 팔린 ${josa(hv,'이','가')} ${manw(o.b)} 팔렸습니다`:!o.b?`${PL}에 ${manw(o.a)} 팔린 ${josa(hv,'이','가')} ${ml(st.m)}에는 안 팔렸습니다`:`${hv} 매출은 ${manw(o.a)}에서 ${josa(man(o.b)+'원','으로','로')} ${o.d<0?'줄었습니다':o.d>0?'늘었습니다':'같습니다'}`;const dn=dl.filter(x=>x.d<0).length;$('p4').textContent=`${josa(PL,'과','와')} 비교한 향별 매출액입니다. ${names.length}개 향 중 ${dn}개가 줄었습니다.`;
   const H=74+Math.max(names.length*30,260)+20;draws('c4',H,w=>{const x0=w<460?132:168,x1=w-(w<460?132:168),mx=Math.max(...dl.flatMap(x=>[x.a,x.b]),1),mnv=Math.max(1e4,Math.min(...dl.flatMap(x=>[x.a,x.b]).filter(v=>v>0))),LG=Math.log(mx/mnv)||1,Y=v=>v>=mnv?H-90-Math.log(v/mnv)/LG*(H-134):H-40;const L=dodge(dl.map(x=>({n:x.n,y:Y(x.a)})),19,40,H-32),Rr=dodge(dl.map(x=>({n:x.n,y:Y(x.b)})),19,40,H-32),ly=(A,n)=>A.find(x=>x.n===n).ly;
    const row=(x,k)=>{const col=k?'var(--key)':x.d<0?'var(--dark)':'var(--mid)',l=ly(L,x.n),q=ly(Rr,x.n);return `<g class="hit" data-sc="${esc(x.n)}" data-t="${esc(x.n)}\n${PL} ${won(x.a)}\n${ml(st.m)} ${won(x.b)}\n${sg(x.d)}원 (${pct1(up(x.b,x.a))})\n${why(x.n)}"><path d="M${x0-7} ${l}L${x0} ${Y(x.a)}L${x1} ${Y(x.b)}L${x1+7} ${q}" fill="none" stroke="${col}" stroke-width="${k?3.5:1.4}" ${x.d>=0&&!k?'stroke-dasharray="5 3"':''}/><circle cx="${x0}" cy="${Y(x.a)}" r="${k?5.5:3.5}" fill="${col}"/><circle cx="${x1}" cy="${Y(x.b)}" r="${k?5.5:3.5}" fill="${col}"/><text class="${k?'k':''}" x="${x0-12}" y="${l+4.5}" text-anchor="end">${esc(x.n)} ${man(x.a)}</text><text class="${k?'k':''}" x="${x1+12}" y="${q+4.5}">${man(x.b)} ${esc(x.n)}</text></g>`};
    return `<text class="s" x="${x0}" y="16" text-anchor="middle">${PL}</text><text class="s" x="${x1}" y="16" text-anchor="middle">${ml(st.m)}${part?` (${day}일까지)`:''}</text><path d="M${x0} 26V${H-24}M${x1} 26V${H-24}" stroke="var(--line)"/>`+dl.filter(x=>x.n!==hv).map(x=>row(x,0)).join('')+row(o,1)+`<text class="s" x="${w/2}" y="${H-2}" text-anchor="middle">실선은 줄어든 향, 점선은 늘어난 향. 선이 가파를수록 증감률이 큽니다</text>`})}
  else{$('h4').textContent=hasP&&!pg?`${PL}에 매출이 없어 비교하지 않았습니다`:'비교할 향별 매출이 없습니다';$('p4').textContent='';$('c4').innerHTML=''}
  // 겹친 막대: 제품군
  const gp=GN.map((n,i)=>({n,a:amt(Q.filter(s=>grp(s)===i)),b:amt(C.filter(s=>grp(s)===i))})).filter(x=>x.a||x.b),gw=gp.slice().sort((x,y)=>g<pg?(x.b-x.a)-(y.b-y.a):(y.b-y.a)-(x.b-x.a))[0];
- $('h5').textContent=hasP&&gw?`${gw.n} 매출이 ${manw(Math.abs(gw.b-gw.a))} ${gw.b<gw.a?'줄어':'늘어'} 전체 변화에 가장 크게 작용했습니다`:'제품군별 매출';$('p5').textContent=`제품군별 매출을 ${PL}와 겹쳐 봅니다.`;$('l5').innerHTML=`<span><i style="background:var(--soft)"></i>${PL}</span><span><i style="background:var(--dark)"></i>${ml(st.m)}</span><span>막대 위는 ${ml(st.m)} 매출, 아래는 증감률</span>`;
+ $('h5').textContent=hasP&&gw?`${gw.n} 매출이 ${manw(Math.abs(gw.b-gw.a))} ${gw.b<gw.a?'줄어':'늘어'} 전체 변화에 가장 크게 작용했습니다`:'제품군별 매출';$('p5').textContent=`제품군별 매출을 ${josa(PL,'과','와')} 겹쳐 봅니다.`;$('l5').innerHTML=`<span><i style="background:var(--soft)"></i>${PL}</span><span><i style="background:var(--dark)"></i>${ml(st.m)}</span><span>막대 위는 ${ml(st.m)} 매출, 아래는 증감률</span>`;
  draws('c5',250,w=>{const mx=Math.max(1,...gp.flatMap(x=>[x.a,x.b])),bw=w/Math.max(gp.length,1),Y=v=>200-v/mx*170;return `<path d="M0 200H${w}" stroke="var(--mid)"/>`+gp.map((x,i)=>{const c=bw*(i+.5),W=Math.min(84,bw*.7),k=x===gw&&hasP;return `<g ${T(0,`${x.n}\n${ml(st.m)} ${won(x.b)}\n${PL} ${won(x.a)}\n${pct1(up(x.b,x.a))}`)}><rect x="${c-W/2}" y="${Y(x.a)}" width="${W}" height="${200-Y(x.a)}" fill="var(--soft)"/><rect x="${c-W/4}" y="${Y(x.b)}" width="${W/2}" height="${200-Y(x.b)}" fill="var(--${k?'key':'dark'})"/><text class="w" x="${c}" y="${Y(x.b)-6}" text-anchor="middle">${man(x.b)}</text><text x="${c}" y="220" text-anchor="middle">${w<520?x.n.replace('룸스프레이·','').replace('제품 ',''):x.n}</text><text class="${k?'k':'w'}" x="${c}" y="239" text-anchor="middle">${x.a?pct1(up(x.b,x.a)):hasP?'새로 판매':''}</text></g>`}).join('')});
  $('t5').innerHTML=`<table><tr><th>향</th><th>${PL}</th><th>${ml(st.m)}</th><th>차이</th><th>병 수</th></tr>${dl.slice().sort((x,y)=>y.b-x.b).map(x=>`<tr><td>${esc(x.n)}</td><td>${won(x.a)}</td><td>${won(x.b)}</td><td>${sg(x.d)}원</td><td>${sP[x.n]?.q||0} → ${sN[x.n]?.q||0}</td></tr>`).join('')}${gp.map(x=>`<tr><td>${x.n}</td><td>${won(x.a)}</td><td>${won(x.b)}</td><td>${sg(x.b-x.a)}원</td><td>–</td></tr>`).join('')}</table>`;
  // 3단 생키
@@ -261,7 +261,7 @@ function hook(){
  Object.keys(prev).forEach(k=>f[k]=prev[k]);f.__visualBoard=true;window.goPage=f;
 }
 let busy=false;const hooked=f=>!!f.__visualBoard;
-window.ERPVisualBoard={open:open,version:'1.0.0'};
+window.ERPVisualBoard={open:open,version:'1.0.1'};
 function boot(){ensureNav();ensurePage();hook();[800,2000,4000,8000].forEach(t=>setTimeout(()=>{ensureNav();ensurePage();hook()},t))}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
