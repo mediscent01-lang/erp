@@ -1,8 +1,10 @@
 /* =========================================================================
- * SHIFTI ERP 경영 차트판 (홈 바로 아래 메뉴) — 2026-12-27 v1.0.1
+ * SHIFTI ERP 경영 차트판 (홈 바로 아래 메뉴) — 2026-12-28 v1.1.0
+ * - 숫자를 넣지 않아도 바로 열린다. 목표와 비용이 없으면 달성률과 남는 돈만 빼고 보여 준다.
  * - 목표 달성, 향 순위 변화, 돈의 흐름, 요일별 매출, 재고 과부족, 할 일을 차트로 보여 준다.
- * - window.db 를 읽기만 한다. ERP 데이터를 저장·수정하지 않고 외부로 보내지 않는다.
- * - 목표값과 할 일 체크만 이 브라우저(localStorage 'shiftiViz_*')에 저장한다.
+ * - 매출·재고·제품 자료는 읽기만 한다. 외부로 보내지 않는다.
+ * - 목표와 비용 8개만 ERP(db.meta.visualBoard)에 저장해 로그인한 모든 기기가 같이 쓴다.
+ * - 할 일 체크와 화면 설정은 이 브라우저(localStorage 'shiftiViz_*')에 저장한다.
  * - 화면은 Shadow DOM 안에 그려 ERP 스타일과 서로 영향을 주지 않는다.
  * - 메뉴를 핵심 메뉴에 보이려면 erp-menu-focus.js 의 CORE 에 'visual-board' 가 있어야 한다.
  * ========================================================================= */
@@ -32,32 +34,31 @@ details{margin-top:12px;font-size:14px}summary{cursor:pointer;color:var(--sub)}.
 .td{list-style:none;margin:0;padding:0;border-top:1px solid var(--mid)}.td li{display:grid;grid-template-columns:22px 84px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.td input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--key)}.td b{display:block}.td p{margin:0;color:var(--sub);font-size:14px}.td .on b{text-decoration:line-through;color:var(--sub)}
 .set{display:flex;flex-wrap:wrap;gap:12px 18px;margin:12px 0}.set input{display:block;width:112px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card)}.fn{color:var(--sub);font-size:13.5px;margin-top:30px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--mid);box-shadow:0 4px 14px rgb(0 0 0/.14);padding:8px 12px;border-radius:5px;font-size:14px;white-space:pre-line;opacity:0;left:0;top:0;max-width:290px}#tip::first-line{font-weight:700}
-.sumv .det{display:none!important}
+.sumv .det,.nocfg .cfg{display:none!important}.nocfg .kpi{grid-template-columns:repeat(3,minmax(0,1fr))}
 @container(max-width:900px){.g2{grid-template-columns:minmax(0,1fr)}.kpi{grid-template-columns:1fr 1fr}.bar .r{margin-left:0}main,.bar>div{padding-left:16px;padding-right:16px}.pace .o{display:none}h1{font-size:24px}}
 @container(max-width:560px){.bar{position:static}.sum div{grid-template-columns:1fr;gap:0}.pace td.bc{width:52%}.pace .o2,.pace th.bh em.t,.pace .o3{display:none}.pace th.bh em{font-size:12px}.pace{font-size:13px}.pace td,.pace th{padding-left:4px;padding-right:4px}.kc{padding:12px}.kc>b{font-size:25px}.td li{grid-template-columns:22px 1fr}.td li>span{grid-column:2}.td li>div{grid-column:2}.hm{grid-template-columns:34px repeat(7,1fr);font-size:13px}}
 @media print{.bar,details,#tip{display:none!important}main{padding:0}.g2>div,.kc,.sec,.td li{break-inside:avoid}h3{break-after:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}@page{size:A4;margin:11mm}}
 `;
 const HTML=`<div class="wrap"><div class="bar"><div><select id="mon" class="b" aria-label="월 선택"></select><span id="chs" style="display:contents"></span><div class="r"><span class="sg"><button class="b" id="v0">요약 보기</button><button class="b" id="v1">상세 보기</button></span><span class="sg"><button class="b" id="t0">라이트</button><button class="b" id="t1">다크</button></span><button class="b" id="pdf">PDF 인쇄</button><button class="b" id="again">새로고침</button></div></div></div>
 <p id="empty" hidden style="padding:60px 24px;text-align:center">아직 보여 줄 매출 자료가 없습니다. ERP에 로그인한 뒤 새로고침을 눌러 주세요.</p>
-<div id="setup" hidden style="max-width:620px;margin:auto;padding:48px 24px"><h2>이 기기에서 쓸 목표와 비용을 한 번 넣어 주세요</h2><p class="p">설정값 파일의 숫자 한 줄을 붙여 넣으면 됩니다. 이 기기에만 저장되고 ERP 자료에는 들어가지 않습니다.</p><label for="sval">설정값</label><div style="display:flex;gap:8px;margin:4px 0 8px"><input id="sval" class="b" style="flex:1;min-width:0;cursor:text" autocomplete="off"><button class="b" id="ssave">저장</button></div><p id="smsg" role="alert" style="color:var(--key);margin:0"></p></div>
 <main id="main">
 <p class="meta" id="asof"></p><h1 id="lead"></h1><dl class="sum" id="sum"></dl><div class="kpi" id="kpi"></div>
-<h3>목표를 달성했나</h3>
-<div class="sec"><h2 id="h1"></h2><p class="p" id="p1"></p><div class="tw" id="c1"></div></div>
+<h3 id="hg"></h3>
+<div class="sec cfg"><h2 id="h1"></h2><p class="p" id="p1"></p><div class="tw" id="c1"></div></div>
 <div class="sec" style="margin-top:40px"><h2 id="h2"></h2><p class="p" id="p2"></p><div class="tw" id="c2"></div></div>
 <h3>언제, 무엇이 바뀌었나</h3>
 <div class="g2"><div><div class="hd"><h2 id="h3"></h2><span class="sg" id="span"></span></div><p class="p" id="p3"></p><div id="c3"></div></div>
 <div><h2 id="h4"></h2><p class="p" id="p4"></p><div id="c4"></div></div></div>
 <div class="det" style="margin-top:44px"><h2 id="h5"></h2><p class="p" id="p5"></p><div class="lg" id="l5"></div><div id="c5"></div><details><summary>향별·제품군별 숫자 표</summary><div class="tw" id="t5"></div></details></div>
-<h3>돈이 어디로 가고, 왜 달라졌나</h3>
-<div class="g2"><div><div class="hd"><h2 id="h6"></h2><span class="ck" id="ck"></span></div><p class="p" id="p6"></p><div id="c6"></div></div>
+<h3 class="cfg">돈이 어디로 가고, 왜 달라졌나</h3>
+<div class="g2 cfg"><div><div class="hd"><h2 id="h6"></h2><span class="ck" id="ck"></span></div><p class="p" id="p6"></p><div id="c6"></div></div>
 <div><h2 id="h7"></h2><p class="p" id="p7"></p><div class="lg" id="l7"></div><div id="c7"></div><details><summary>계산 내역 표</summary><div class="tw" id="t7"></div></details></div></div>
 <h3>언제 몰리고, 재고는 맞나</h3>
 <div class="g2"><div><h2 id="h8"></h2><p class="p" id="p8"></p><div class="lg" id="l8"></div><div id="c8"></div></div>
 <div><h2 id="h9"></h2><p class="p" id="p9"></p><div id="c9"></div></div></div>
 <div class="g2 det" style="margin-top:44px"><div><h2 id="h10"></h2><p class="p" id="p10"></p><div id="c10"></div></div><div class="tw" id="t10"></div></div>
 <h3>이번 주 할 일</h3><p class="p" id="ptd"></p><ul class="td" id="todo"></ul>
-<details><summary>목표와 계산 조건 바꾸기</summary><div class="set" id="set"></div></details><p class="fn" id="fn"></p>
+<details><summary>목표와 계산 조건 바꾸기</summary><div class="set" id="set"></div><p class="p" id="shmsg" role="status"></p></details><p class="fn" id="fn"></p>
 </main></div><div id="tip" role="status"></div>`;
 // ERP 백업(JSON)과 같은 구조의 DB → 화면용 최소 데이터. 고객 이름·연락처·주문번호는 담지 않는다.
 const STORE=402;
@@ -79,9 +80,20 @@ let D=null,root=null;
 const $=q=>root.getElementById(q),won=n=>Math.round(n).toLocaleString('ko-KR')+'원',man=n=>{const a=Math.abs(n)/1e4;return (n<0?'−':'')+(a>=100?Math.round(a).toLocaleString('ko-KR'):a.toFixed(a<10&&a%1?1:0))+'만'},pc=n=>(n*100).toFixed(n<.1?1:0)+'%';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem('shiftiViz_'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('shiftiViz_'+k,JSON.stringify(v))}catch{}}};
-const KEYS=['goalStore','goalOn','share','feeStore','feeKakao','ship','cost','fixed'],DEF={}; // 회사 숫자는 공개 저장소에 두지 않는다. 기기마다 처음 한 번 입력한다
-const ready=()=>KEYS.every(k=>Number.isFinite(B[k]))&&B.goalStore>0&&B.goalOn>0;
+const KEYS=['goalStore','goalOn','share','feeStore','feeKakao','ship','cost','fixed'],DEF={}; // 회사 숫자는 공개 저장소에 두지 않는다. ERP에 저장된 값을 모든 기기가 같이 쓴다
+const good=x=>!!x&&KEYS.every(k=>Number.isFinite(x[k])&&x[k]>=0)&&x.goalStore>0&&x.goalOn>0&&['share','feeStore','feeKakao','cost'].every(k=>x[k]<=100),ready=()=>good(B);
 let B={...DEF,...ls.get('base',{})};
+let sent=false;
+function pull(){ // ERP에 저장된 값이 있으면 이 기기의 값보다 먼저 쓴다
+ const x=window.db&&window.db.meta&&window.db.meta.visualBoard;if(!good(x)){if(ready()&&!sent){sent=true;push()}return} // 이미 넣은 기기가 있으면 그 값을 한 번 올린다
+ KEYS.forEach(k=>B[k]=x[k]);ls.set('base',B);$('set').querySelectorAll('input').forEach(e=>e.value=B[e.dataset.b])}
+async function push(){ // 매출·재고는 건드리지 않고 값 8개만 ERP 저장 기능으로 보낸다
+ ls.set('base',B);const say=t=>$('shmsg').textContent=t;if(!ready()){say('8칸을 모두 맞게 채우면 목표 달성률과 남는 돈도 나옵니다.');return}
+ const d=window.db,rt=window.ERPRuntime;
+ if(!d||!d.meta||!rt||!rt.state.ready||typeof window.saveDB!=='function'){say('이 기기에만 저장했습니다. ERP에 로그인한 뒤 다시 바꿔 주세요.');return}
+ d.meta.visualBoard=Object.fromEntries(KEYS.map(k=>[k,B[k]]));say('ERP에 저장하는 중입니다.');
+ let r;try{r=await window.saveDB()}catch(e){r=null}
+ say(r&&r.ok?'ERP에 저장했습니다. 다른 기기에도 그대로 나옵니다.':'아직 ERP에 저장되지 않았습니다. 위쪽 저장 상태를 확인해 주세요.')}
 const st={m:null,ch:'all',scent:null,weeks:8,full:ls.get('full',false)};
 const GN=['30ml','50ml','10ml','룸스프레이·소품','클래스','공예품','제품 미지정'];
 let PM,months,last;
@@ -115,7 +127,14 @@ const draws=(id,h,f)=>{const el=$(id),w=Math.max(300,el.clientWidth);el.innerHTM
 // 매장 고정비(인건비·임차·시향지)는 매장 몫으로 본다
 function mny(rows,ch,days,of){const s=st.ch;st.ch='all';const a=money(rows,days,of);st.ch=s;if(ch!=='all'&&ch!=='store'){a.left+=a.fx;a.fx=0}return a}
 st.n=3;
-function draw(){
+function draw(){ // 목표와 비용이 없으면 임시값으로 그린 뒤 그 값이 쓰인 부분을 비운다
+ const keep=B,cf=ready();root.querySelector('.wrap').classList.toggle('nocfg',!cf);
+ if(!cf)B={goalStore:1,goalOn:1,share:0,feeStore:0,feeKakao:0,ship:0,cost:0,fixed:0};
+ try{paint(cf)}finally{B=keep}
+ $('hg').textContent=cf?'목표를 달성했나':'채널별로 얼마나 팔았나';
+ if(!cf)['h1','p1','c1','h6','p6','c6','ck','h7','p7','l7','c7','t7'].forEach(i=>$(i).innerHTML='');
+}
+function paint(cf){
  const part=st.m===last.slice(0,7),day=part?+last.slice(8):dim(st.m),pm=prev(st.m),of=dim(st.m),hasP=months.includes(pm),pd=part?Math.min(day,dim(pm)):dim(pm),ch=st.ch,all=ch==='all',PL=part?`${ml(pm)} 같은 기간`:ml(pm);
  const cur=D.S.filter(s=>s[0].startsWith(st.m)),pre=hasP?D.S.filter(s=>s[0].startsWith(pm)&&+s[0].slice(8)<=pd):[],by=(r,c)=>c==='all'?r:r.filter(s=>s[1]===c),amt=r=>sum(r,s=>s[4]),C=by(cur,ch),Q=by(pre,ch),g=amt(C),pg=amt(Q),on=amt(cur.filter(s=>isOn(s[1]))),pon=amt(pre.filter(s=>isOn(s[1]))),sto=amt(by(cur,'store')),tot=amt(cur),ptot=amt(pre);
  const M6=months.filter(m=>m<=st.m).slice(-6),mo=(c,m)=>amt(by(D.S.filter(s=>s[0].startsWith(m)),c)),a=mny(C,ch,day,of),b=mny(Q,ch,pd,dim(pm)),K=stock(),lack=K.filter(p=>p.gap<0).sort((x,y)=>x.gap-y.gap),over=K.filter(p=>p.gap>0).sort((x,y)=>y.gap*y.uc-x.gap*x.uc),pace=day/of,gS=B.goalStore*1e4,gO=B.goalOn*1e4;
@@ -126,8 +145,8 @@ function draw(){
  const big=(hasP&&pg&&g&&dl.length)?(g<pg?dl[0]:dl.at(-1)):null,r=hasP?up(g,pg):null,less=r!=null&&r<0,rt=r==null?'':g/pg>=3?`${PL}의 ${vs(g,pg,'','고')}`:`${PL}보다 ${vs(g,pg,'','고')}`;
  // 결론과 요약 3줄
  $('asof').textContent=`메디센츠 ${st.m.replace('-','년 ').replace(' 0',' ')}월 경영 보고 · 매출 ${last}까지 · 재고는 ERP에 마지막으로 저장된 ${D.asof} 기준`;
- $('lead').textContent=!g?`${nm(ch)}의 ${ml(st.m)} 매출이 없습니다`:all?`${ml(st.m)} 매출은 ${r==null?manw(g)+'이고':rt}, 온라인은 목표의 ${pc(on/gO)}입니다`:`${nm(ch)} ${ml(st.m)} 매출은 ${manw(g)}${r==null?'입니다':`으로 ${PL}${g/pg>=3?'의':'보다'} ${vs(g,pg,'','다')}`}`;
- $('sum').innerHTML=[[`매장 ${pc(sto/gS)} · 온라인 ${pc(on/gO)}`,`목표 대비 달성률입니다. ${part?`${of}일 중 ${day}일이 지나 ${pc(pace)}가 제 속도입니다. 온라인은 제 속도보다 ${on<gO*pace?manw(gO*pace-on)+' 모자랍니다.':manw(on-gO*pace)+' 앞섭니다.'}`:`온라인은 목표보다 ${on<gO?manw(gO-on)+' 모자랐습니다.':manw(on-gO)+' 많았습니다.'}`}`],
+ $('lead').textContent=!g?`${nm(ch)}의 ${ml(st.m)} 매출이 없습니다`:all&&cf?`${ml(st.m)} 매출은 ${r==null?manw(g)+'이고':rt}, 온라인은 목표의 ${pc(on/gO)}입니다`:`${all?'':nm(ch)+' '}${ml(st.m)} 매출은 ${manw(g)}${r==null?'입니다':`으로 ${PL}${g/pg>=3?'의':'보다'} ${vs(g,pg,'','다')}`}`;
+ $('sum').innerHTML=[!cf?[`매장 ${manw(sto)} · 온라인 ${manw(on)}`,'목표와 비용이 정해지지 않아 목표 달성률과 남는 돈은 뺐습니다. 나머지는 ERP 기록에서 자동으로 계산합니다.']:[`매장 ${pc(sto/gS)} · 온라인 ${pc(on/gO)}`,`목표 대비 달성률입니다. ${part?`${of}일 중 ${day}일이 지나 ${pc(pace)}가 제 속도입니다. 온라인은 제 속도보다 ${on<gO*pace?manw(gO*pace-on)+' 모자랍니다.':manw(on-gO*pace)+' 앞섭니다.'}`:`온라인은 목표보다 ${on<gO?manw(gO-on)+' 모자랐습니다.':manw(on-gO)+' 많았습니다.'}`}`],
   big&&big.d?[`${big.n} ${sg(big.d)}원`,`향수 중 매출이 가장 크게 ${big.d<0?'줄어든':'늘어난'} 향입니다. ${PL} ${manw(big.a)}에서 ${manw(big.b)}이 됐고, ${why(big.n)}입니다.`]:['비교 자료',hasP?'향별로 비교할 매출이 없습니다.':'지난달 자료가 없어 비교하지 않았습니다.'],
   ['다음 조치',lack.length?`${lack.slice(0,3).map(p=>`${p.n} ${-p.gap}개`).join(', ')}를 먼저 만들고, ${over[0]?.n||''} 등 남는 재고 ${manw(sum(over,p=>p.gap*p.uc))}(원가)을 줄입니다.`:'8주 안에 모자라는 제품이 없습니다.']].map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('');
  // KPI
@@ -135,8 +154,8 @@ function draw(){
  const V=M6.map(m=>mo(ch,m)),sh=M6.map(m=>{const t=mo('all',m);return t?(all?['kakao','wc','nss','mall'].reduce((q,c)=>q+mo(c,m),0):mo(ch,m))/t:0}),okN=K.length-lack.length,shN=all?on/tot:g/tot;
  $('kpi').innerHTML=[[all?'총매출':nm(ch)+' 매출',big1(mm(g),'만원'),r==null?'비교할 지난달 자료가 없습니다':`${PL} ${manw(pg)}보다 ${manw(Math.abs(g-pg))} ${less?'적음':'많음'}`,kv(V,`${ml(M6[0])} ${man(V[0])}`,`${ml(st.m)} ${man(V.at(-1))}`),`${ml(st.m)} 매출\n${won(g)}\n${PL} ${won(pg)} (${pct1(r)})`],
   [ch==='all'||ch==='store'?'남는 돈 (추정)':'수수료와 원가를 뺀 돈 (추정)',big1(mm(a.left),'만원'),g?`매출의 ${pc(a.left/g)}${hasP?`, ${PL}은 ${pg?pc(b.left/pg):'0%'}`:''}`:'매출 없음',hasP?two(b.left,a.left,ml(pm),ml(st.m)):'',`남는 돈 (추정)\n${ml(st.m)} ${won(a.left)}${hasP?`\n${PL} ${won(b.left)}`:''}`],
-  [all?'온라인 비중':'전체 매출에서 차지하는 비중',big1(tot?(shN*100).toFixed(1):'0','%'),all?`목표 ${B.share}%보다 ${(B.share-shN*100).toFixed(1)}%p 낮음`.replace(/(-[\d.]+)%p 낮음/,(m,x)=>Math.abs(x)+'%p 높음'):`${ml(st.m)} 전체 ${manw(tot)} 중 ${manw(g)}`,kv(sh,`${ml(M6[0])} ${pc(sh[0])}`,`${ml(st.m)} ${pc(sh.at(-1))}`),`비중 추이\n${M6.map((m,i)=>ml(m)+' '+pc(sh[i])).join('\n')}`],
-  ['8주 버티는 제품',big1(okN,`/${K.length}종`),`${lack.length}종은 8주 안에 떨어집니다 (전체 재고 기준)`,`<svg viewBox="0 0 240 66">${K.map((_,i)=>{const n=Math.ceil(K.length/2);return `<rect x="${i%n*(240/n)}" y="${8+(i>=n?21:0)}" width="${240/n-2.5}" height="17" fill="${i<okN?'var(--mid)':'var(--key)'}"/>`}).join('')}</svg>`,`8주 안에 모자라는 제품\n${lack.map(p=>p.n+' '+p.gap+'개').join('\n')}`]].map(k=>`<div class="kc" tabindex="0" ${T(0,k[4])}><span>${k[0]}</span>${k[1]}<p>${k[2]}</p>${k[3]}</div>`).join('');
+  [all?'온라인 비중':'전체 매출에서 차지하는 비중',big1(tot?(shN*100).toFixed(1):'0','%'),all&&!cf?`온라인 ${manw(on)}, 전체 ${manw(tot)}`:all?`목표 ${B.share}%보다 ${(B.share-shN*100).toFixed(1)}%p 낮음`.replace(/(-[\d.]+)%p 낮음/,(m,x)=>Math.abs(x)+'%p 높음'):`${ml(st.m)} 전체 ${manw(tot)} 중 ${manw(g)}`,kv(sh,`${ml(M6[0])} ${pc(sh[0])}`,`${ml(st.m)} ${pc(sh.at(-1))}`),`비중 추이\n${M6.map((m,i)=>ml(m)+' '+pc(sh[i])).join('\n')}`],
+  ['8주 버티는 제품',big1(okN,`/${K.length}종`),`${lack.length}종은 8주 안에 떨어집니다 (전체 재고 기준)`,`<svg viewBox="0 0 240 66">${K.map((_,i)=>{const n=Math.ceil(K.length/2);return `<rect x="${i%n*(240/n)}" y="${8+(i>=n?21:0)}" width="${240/n-2.5}" height="17" fill="${i<okN?'var(--mid)':'var(--key)'}"/>`}).join('')}</svg>`,`8주 안에 모자라는 제품\n${lack.map(p=>p.n+' '+p.gap+'개').join('\n')}`]].filter((_,i)=>cf||i!==1).map(k=>`<div class="kc" tabindex="0" ${T(0,k[4])}><span>${k[0]}</span>${k[1]}<p>${k[2]}</p>${k[3]}</div>`).join('');
  // 목표선 막대 + 실적표
  const paceT=(id,rows,ln,heads,tl)=>{const mx=Math.min(220,Math.max(104,...rows.map(x=>x.r*100)))*($(id).clientWidth<560?1.55:1.17),L=100/mx*100;$(id).innerHTML=`<table class="pace"><tr><th></th><th class="bh" style="height:30px"><em style="left:${L}%">${ln.replace(' 100%','<span class="o3"> 100%</span>')}</em>${tl?`<em class="t" style="left:${tl*L}%">${day}일 속도</em>`:''}</th>${heads.map((h,i)=>`<th class="${['','o2','','o'][i]}">${h}</th>`).join('')}</tr>${rows.map(x=>`<tr class="${x.on?'on':''}" ${x.c?`data-ch="${x.c}" tabindex="0" role="button"`:''} ${T(0,x.t)}><td>${x.n}</td><td class="bc"><div style="width:${Math.min(x.r*100,220)/mx*100}%"><span>${x.lb||(x.r*100).toFixed(1)+'%'}</span></div><i style="left:${L}%"></i>${tl?`<i class="t" style="left:${tl*L}%"></i>`:''}</td><td>${manw(x.a)}</td><td class="o2">${x.b==null?'–':manw(x.b)}</td><td>${x.b==null?'–':sg(x.a-x.b)+'원'}</td><td class="o">${spark(x.s)}</td></tr>`).join('')}</table>`;$(id).querySelectorAll('tr[data-ch]').forEach(e=>{e.onclick=()=>pick(ch===e.dataset.ch?'all':e.dataset.ch);e.onkeydown=v=>{if(v.key==='Enter')e.onclick()}})};
  const online=m=>['kakao','wc','nss','mall'].reduce((q,c)=>q+mo(c,m),0),G=[['매장·온라인 합계',sto+on,gS+gO,M6.map(m=>mo('store',m)+online(m))],['인사동 매장',sto,gS,M6.map(m=>mo('store',m)),'store'],['온라인 4개 채널',on,gO,M6.map(online)]].map(x=>({n:x[0],a:x[1],b:x[2],r:x[1]/x[2],s:x[3],c:x[4],t:`${x[0]} ${(x[1]/x[2]*100).toFixed(1)}%\n실적 ${won(x[1])}\n목표 ${won(x[2])}\n${x[1]<x[2]?won(x[2]-x[1])+' 부족':won(x[1]-x[2])+' 초과'}`})),wi=G[1].r<G[2].r?1:2;(all?G[wi]:ch==='store'?G[1]:G[2]).on=1;
@@ -182,7 +201,7 @@ function draw(){
  // 워터폴: 남는 돈이 왜 달라졌나
  let W;const cmp=hasP&&pg>0&&g>0;if(cmp){const ds=all?[['매장 매출',sto-amt(by(pre,'store'))],['온라인 매출',on-pon],['기타 매출',(tot-sto-on)-(ptot-amt(by(pre,'store'))-pon)]]:[['매출',g-pg]];W=[[PL.replace(' 같은 기간','')+' 남는 돈',b.left,1],...ds,['부가세',b.vat-a.vat],['수수료',b.fee-a.fee],['배송비',b.ship-a.ship],['제품 원가',b.cost-a.cost],['고정비',b.fx-a.fx],[ml(st.m)+' 남는 돈',a.left,1]].filter(x=>x[2]||Math.abs(x[1])>=500)}else W=[['매출',a.g,1],['부가세',-a.vat],['수수료',-a.fee],['배송비',-a.ship],['제품 원가',-a.cost],['고정비',-a.fx],['남는 돈',a.left,1]].filter(x=>x[2]||x[1]);
  const wm=W.filter(x=>!x[2]).sort((x,y)=>a.left<b.left||!cmp?x[1]-y[1]:y[1]-x[1])[0];
- $('h7').textContent=cmp?`${wm[0]} ${wm[1]<0?'감소가':'변화가'} 남는 돈을 ${manw(Math.abs(wm[1]))} ${wm[1]<0?'줄였습니다':'늘렸습니다'}`.replace(/(부가세|수수료|배송비|제품 원가|고정비) 감소가/,'$1 증가가').replace('매출 변화가','매출 증가가').replace(/(부가세|수수료|배송비|제품 원가|고정비) 변화가/,'$1 감소가'):g?a.left<0?`비용이 매출보다 ${manw(-a.left)} 많습니다`:`비용을 모두 빼면 ${manw(a.left)}이 남습니다`:'이 기간에는 매출이 없습니다';
+ $('h7').textContent=cmp&&!wm?`남는 돈이 ${josa(PL,'과','와')} 거의 같습니다`:cmp?`${wm[0]} ${wm[1]<0?'감소가':'변화가'} 남는 돈을 ${manw(Math.abs(wm[1]))} ${wm[1]<0?'줄였습니다':'늘렸습니다'}`.replace(/(부가세|수수료|배송비|제품 원가|고정비) 감소가/,'$1 증가가').replace('매출 변화가','매출 증가가').replace(/(부가세|수수료|배송비|제품 원가|고정비) 변화가/,'$1 감소가'):g?a.left<0?`비용이 매출보다 ${manw(-a.left)} 많습니다`:`비용을 모두 빼면 ${manw(a.left)}이 남습니다`:'이 기간에는 매출이 없습니다';
  $('p7').textContent=cmp?`${PL} ${manw(b.left)}에서 ${ml(st.m)} ${manw(a.left)}으로 달라진 까닭입니다. 비용이 줄면 막대가 올라갑니다.`:'매출에서 비용을 차례로 뺀 결과입니다.';$('l7').innerHTML=`<span><i style="background:var(--dark)"></i>기준과 결과</span><span><i style="background:var(--soft);border:1px solid var(--mid)"></i>늘린 요인</span><span><i style="background:var(--mid)"></i>줄인 요인</span><span><i style="background:var(--key)"></i>가장 큰 요인</span><span>단위 만원, 추정</span>`;
  if(g>0)draws('c7',340,w=>{let c=0;const bs=W.map(([n,v,e])=>{const x=e?[0,v]:[c,c+v];c=x[1];return{n,v,e,lo:Math.min(...x),hi:Math.max(...x),c}}),mx=Math.max(...bs.map(x=>x.hi),0),mn=Math.min(...bs.map(x=>x.lo),0),Y=v=>26+(mx-v)/(mx-mn||1)*250,bw=w/bs.length;return `<path d="M0 ${Y(0)}H${w}" stroke="var(--mid)"/>`+bs.map((x,i)=>{const k=x.n===wm?.[0]&&!x.e,X=bw*i+bw*.14,Wd=bw*.72,ls=x.n.split(' ');return `<g ${T(0,`${x.n}\n${x.e?won(x.v):(x.v>0?'+':'−')+won(Math.abs(x.v))}`)}><rect x="${X}" y="${Y(x.hi)}" width="${Wd}" height="${Math.max(1.5,Y(x.lo)-Y(x.hi))}" fill="var(--${k?'key':x.e?'dark':x.v>0?'soft':'mid'})" ${!x.e&&x.v>0?'stroke="var(--mid)"':''}/>${i<bs.length-1?`<path d="M${X+Wd} ${Y(x.c)}h${bw*.28}" stroke="var(--mid)"/>`:''}<text class="${k?'k':'w'}" x="${X+Wd/2}" y="${Y(x.hi)-6}" text-anchor="middle">${x.e?mm(x.v):(x.v>0?'+':'−')+mm(Math.abs(x.v))}</text>${ls.length>2?[ls[0],ls.slice(1).join(' ')].map((t,j)=>`<text class="w" x="${X+Wd/2}" y="${302+j*17}" text-anchor="middle">${t}</text>`).join(''):ls.map((t,j)=>`<text class="${k?'k':'s'}" x="${X+Wd/2}" y="${302+j*17}" text-anchor="middle">${t}</text>`).join('')}</g>`}).join('')});else $('c7').innerHTML='';
  $('t7').innerHTML=`<table><tr><th>항목</th>${hasP?`<th>${PL}</th>`:''}<th>${ml(st.m)}</th><th>매출 대비</th></tr>${[['g','매출'],['vat','부가세'],['fee','판매 수수료'],['ship','배송비'],['cost','제품 원가'],['fx','매장 고정비'],['left','남는 돈']].map(([k,n])=>`<tr><td>${n}</td>${hasP?`<td>${won(b[k])}</td>`:''}<td>${won(a[k])}</td><td>${g?pc(a[k]/g):'–'}</td></tr>`).join('')}</table>`;
@@ -203,23 +222,21 @@ function draw(){
  if(lack.length)td.push(['생산',`${lack.slice(0,3).map(p=>`${p.n} ${-p.gap}개`).join(', ')} 생산 계획을 잡습니다`,`8주 판매량을 채우는 수량입니다.${out.length?` 이미 품절된 제품은 ${out.map(p=>p.n).join(', ')}입니다.`:''}`]);
  if(mvs.length)td.push(['재고 이동',`공장에서 매장으로 ${mvs.map(p=>`${p.n} ${p.v}개`).join(', ')}를 보냅니다`,'매장 재고가 2주 판매량보다 적고 공장에 재고가 있는 제품입니다.']);
  if(over.length)td.push(['영업',`${over.slice(0,3).map(p=>p.n).join(', ')} 소진 방법을 정합니다`,`세 제품에서 남는 ${sum(over.slice(0,3),p=>p.gap).toLocaleString()}개는 원가로 ${manw(sum(over.slice(0,3),p=>p.gap*p.uc))}입니다.`]);
- if(lo<gO&&ld>0)td.push(['온라인',`${+last.slice(5,7)}월 온라인 목표를 지킬지 다시 정할지 결정합니다`,`${manw(gO-lo)}이 남아 ${ld}일 동안 하루 ${manw((gO-lo)/ld)}씩 팔아야 합니다.`]);
+ if(cf&&lo<gO&&ld>0)td.push(['온라인',`${+last.slice(5,7)}월 온라인 목표를 지킬지 다시 정할지 결정합니다`,`${manw(gO-lo)}이 남아 ${ld}일 동안 하루 ${manw((gO-lo)/ld)}씩 팔아야 합니다.`]);
  const dn=ls.get('v3do',{}),key=x=>last+x[0];const cnt=()=>$('ptd').textContent=`${td.length}개 중 ${td.filter(x=>dn[key(x)]).length}개를 마쳤습니다. 최신 재고와 매출로 뽑았고, 체크는 이 브라우저에 저장됩니다.`;$('todo').innerHTML=td.map((x,i)=>`<li class="${dn[key(x)]?'on':''}"><input type="checkbox" id="td${i}" ${dn[key(x)]?'checked':''}><span>${x[0]}</span><div><label for="td${i}"><b>${esc(x[1])}</b></label><p>${esc(x[2])}</p></div></li>`).join('');$('todo').querySelectorAll('input').forEach((e,i)=>e.onchange=()=>{dn[key(td[i])]=e.checked;ls.set('v3do',dn);e.closest('li').classList.toggle('on',e.checked);cnt()});cnt();
- const un=amt(C.filter(s=>!PM[s[2]]&&s[5]===2));$('fn').textContent=`합계 확인: 채널 합계 ${won(sum(CH,c=>amt(by(cur,c[0]))))}, 전체 ${won(tot)}. ${un?`제품이 적히지 않은 매출 ${won(un)}은 향별 차트에서 빠졌습니다. `:''}남는 돈은 추정입니다. 광고비, 환불, W컨셉·스마트스토어·자사몰의 수수료와 배송비가 빠져 실제보다 많게 나옵니다. 고정비는 매장 비용으로 보고 지난 일수만큼 넣었습니다. ERP에 작년 자료가 없어 전년 대신 지난달과 비교합니다. 재고 LOT가 없는 키링·사쉐는 재고 차트에 없습니다.`;
+ const un=amt(C.filter(s=>!PM[s[2]]&&s[5]===2));$('fn').textContent=`합계 확인: 채널 합계 ${won(sum(CH,c=>amt(by(cur,c[0]))))}, 전체 ${won(tot)}. ${un?`제품이 적히지 않은 매출 ${won(un)}은 향별 차트에서 빠졌습니다. `:''}${cf?`남는 돈은 추정입니다. 광고비, 환불, W컨셉·스마트스토어·자사몰의 수수료와 배송비가 빠져 실제보다 많게 나옵니다. 고정비는 매장 비용으로 보고 지난 일수만큼 넣었습니다. `:''}ERP에 작년 자료가 없어 전년 대신 지난달과 비교합니다. 재고 LOT가 없는 키링·사쉐는 재고 차트에 없습니다.`;
  tipOn(root);
 }
 const pick=c=>{st.ch=c;st.scent=null;$('tip').style.opacity=0;draw()};
 
 function wire(){
-$('set').innerHTML=[['goalStore','매장 월 목표 (만원)'],['goalOn','온라인 월 목표 (만원)'],['share','온라인 비중 목표 (%)'],['feeStore','매장 수수료 (%)'],['feeKakao','카카오 수수료 (%)'],['ship','카카오 배송비 (원)'],['cost','원가 없을 때 (%)'],['fixed','월 고정비 (만원)']].map(([k,l])=>`<label>${l}<input type="number" min="0" data-b="${k}" value="${B[k]??''}"></label>`).join('');$('set').querySelectorAll('input').forEach(e=>e.onchange=()=>{const v=Math.max(/^goal/.test(e.dataset.b)?1:0,+e.value||0);e.value=v;B[e.dataset.b]=v;ls.set('base',B);draw()});
+$('set').innerHTML=[['goalStore','매장 월 목표 (만원)'],['goalOn','온라인 월 목표 (만원)'],['share','온라인 비중 목표 (%)'],['feeStore','매장 수수료 (%)'],['feeKakao','카카오 수수료 (%)'],['ship','카카오 배송비 (원)'],['cost','원가 없을 때 (%)'],['fixed','월 고정비 (만원)']].map(([k,l])=>`<label>${l}<input type="number" min="0" data-b="${k}" value="${B[k]??''}"></label>`).join('');$('set').querySelectorAll('input').forEach(e=>e.onchange=()=>{const v=Math.max(/^goal/.test(e.dataset.b)?1:0,+e.value||0);e.value=v;B[e.dataset.b]=v;draw();push()});
 $('mon').onchange=e=>{st.m=e.target.value;draw()};
 const theme=t=>{root.host.dataset.theme=t;$('t0').setAttribute('aria-pressed',t!=='dark');$('t1').setAttribute('aria-pressed',t==='dark');ls.set('theme3',t)},view=f=>{root.querySelector('.wrap').classList.toggle('sumv',!f);$('v0').setAttribute('aria-pressed',!f);$('v1').setAttribute('aria-pressed',f);ls.set('full3',f)};
 $('t0').onclick=()=>{theme('light');draw()};$('t1').onclick=()=>{theme('dark');draw()};$('v0').onclick=()=>view(false);$('v1').onclick=()=>{view(true);draw()};theme(ls.get('theme3','light'));view(ls.get('full3',true));
 
 $('again').onclick=open;
-$('ssave').onclick=()=>{const v=$('sval').value.split(/[^0-9.]+/).filter(Boolean).map(Number);
- if(v.length!==KEYS.length||v.some(x=>!Number.isFinite(x))||!v[0]||!v[1]){$('smsg').textContent='숫자 '+KEYS.length+'개가 필요합니다. 설정값 파일의 한 줄을 그대로 붙여 넣어 주세요.';return}
- KEYS.forEach((k,i)=>B[k]=v[i]);ls.set('base',B);$('set').querySelectorAll('input').forEach(e=>e.value=B[e.dataset.b]);$('smsg').textContent='';open()};$('pdf').onclick=printBoard;
+$('pdf').onclick=printBoard;
 let rz,rw=0;const fit=()=>{const w=root.host.offsetWidth;if(!w||w===rw)return;rw=w;clearTimeout(rz);rz=setTimeout(()=>{if(D&&root.host.offsetWidth){stick();draw()}},150)};if(window.ResizeObserver)new ResizeObserver(fit).observe(root.host);else addEventListener('resize',fit); // 창 크기나 ERP 메뉴 폭이 바뀌면 다시 그린다
 }
 function stick(){let sc=root.host.parentElement;while(sc&&!/auto|scroll/.test(getComputedStyle(sc).overflowY))sc=sc.parentElement;if(sc)root.querySelector('.bar').style.top=-(parseFloat(getComputedStyle(sc).paddingTop)||0)+'px';} // 버튼줄을 ERP 본문 여백만큼 올려 머리글에 붙인다
@@ -248,10 +265,9 @@ function ensurePage(){
 }
 function open(){
  if(!ensurePage())return;
- const db=window.db,ok=db&&db.master&&db.txn&&db.stock&&(db.txn.T_SALE||[]).length;
+ const db=window.db,ok=db&&db.master&&db.txn&&db.stock&&(db.txn.T_SALE||[]).length;if(ok)pull();
  $('main').style.display=ok?'':'none';$('chs').style.display=ok?'contents':'none';$('mon').style.display=ok?'':'none';
- $('empty').hidden=!!ok;$('setup').hidden=!ok||ready();if(!ok)return;
- if(!ready()){D=null;$('main').style.display='none';$('chs').style.display='none';$('mon').style.display='none';return}
+ $('empty').hidden=!!ok;if(!ok)return;
  stick();
  try{D=compact(db);init();draw()}catch(e){console.error('[visual-board]',e);$('main').style.display='none';$('empty').hidden=false}
 }
@@ -261,7 +277,7 @@ function hook(){
  Object.keys(prev).forEach(k=>f[k]=prev[k]);f.__visualBoard=true;window.goPage=f;
 }
 let busy=false;const hooked=f=>!!f.__visualBoard;
-window.ERPVisualBoard={open:open,version:'1.0.1'};
+window.ERPVisualBoard={open:open,version:'1.1.0'};
 function boot(){ensureNav();ensurePage();hook();[800,2000,4000,8000].forEach(t=>setTimeout(()=>{ensureNav();ensurePage();hook()},t))}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 })();
