@@ -480,7 +480,7 @@ var E = function(v){ return (typeof escH==='function') ? escH(v) : String(v==nul
 /* ── 기존 EU 26 알레르겐 레지스트리 — CAS를 저장 키로 사용
    2026 확대 성분은 공급사 선언서에서 읽어 allergenExtraProfile에 함께 저장한다. ── */
 var A26 = [
- {cas:'127-51-5',  en:'ALPHA-ISOMETHYL IONONE',    ko:'알파-이소메틸 이오논'},
+ {cas:'127-51-5',  en:'ALPHA-ISOMETHYL IONONE',    ko:'알파-아이소메틸아이오논'},
  {cas:'122-40-7',  en:'AMYL CINNAMAL',              ko:'아밀신남알'},
  {cas:'101-85-9',  en:'AMYL CINNAMYL ALCOHOL',      ko:'아밀신나밀알코올'},
  {cas:'105-13-5',  en:'ANISYL ALCOHOL',             ko:'아니스알코올'},
@@ -803,8 +803,9 @@ window.renderAllergen2 = function(){
     : '<div class="text-sm text-slate-500 py-3">검출된 알레르겐이 없습니다.'+(noProfile.length?' (단, 미입력 원료 존재)':'')+'</div>';
 
   if(mustLeave>0){
-    html += '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;margin-top:10px;font-size:11.5px;color:#166534"><b>📋 전성분 표기 문구(leave-on):</b> '+
-      rows.filter(function(r){ return r.leave; }).map(function(r){ return r.def.ko||r.def.en; }).join(', ')+'</div>';
+    html += '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px;margin-top:10px;font-size:11.5px;color:#166534"><b>📋 전성분 표기 문구(국내):</b> '+
+      (rows.filter(function(r){ return r.leave && r.def.ko; }).map(function(r){ return E(r.def.ko); }).join(', ')||'없음')+
+      (rows.some(function(r){ return r.leave && !r.def.ko; })?'<br><b>EU 수출 라벨에 추가(EU 2023/1545):</b> '+rows.filter(function(r){ return r.leave && !r.def.ko; }).map(function(r){ return E(r.def.en); }).join(', '):'')+'</div>';
   }
   wrap.innerHTML = html;
 
@@ -1615,7 +1616,7 @@ window.printTracePack = function(){
 
   /* 알레르겐 판정 (원료 프로파일 × 배합비) — CAS→명칭 자체 내장(패치 간 독립) */
   var algRows='', algWarn=[];
-  var A26MAP = {'127-51-5':['ALPHA-ISOMETHYL IONONE','알파-이소메틸 이오논'],'122-40-7':['AMYL CINNAMAL','아밀신남알'],'101-85-9':['AMYL CINNAMYL ALCOHOL','아밀신나밀알코올'],'105-13-5':['ANISYL ALCOHOL','아니스알코올'],'100-51-6':['BENZYL ALCOHOL','벤질알코올'],'120-51-4':['BENZYL BENZOATE','벤질벤조에이트'],'103-41-3':['BENZYL CINNAMATE','벤질신나메이트'],'118-58-1':['BENZYL SALICYLATE','벤질살리실레이트'],'80-54-6':['LYSMERAL (BMHCA)','부틸페닐메틸프로피오날'],'104-55-2':['CINNAMAL','신남알'],'104-54-1':['CINNAMYL ALCOHOL','신나밀알코올'],'5392-40-5':['CITRAL','시트랄'],'106-22-9':['CITRONELLOL','시트로넬올'],'91-64-5':['COUMARIN','쿠마린'],'97-53-0':['EUGENOL','유제놀'],'90028-67-4':['TREEMOSS EXTRACT','트리모스추출물'],'90028-68-5':['OAKMOSS EXTRACT','오크모스추출물'],'4602-84-0':['FARNESOL','파네솔'],'106-24-1':['GERANIOL','제라니올'],'101-86-0':['HEXYL CINNAMAL','헥실신남알'],'107-75-5':['HYDROXYCITRONELLAL','하이드록시시트로넬알'],'31906-04-4':['LYRAL (HICC)','하이드록시이소헥실'],'97-54-1':['ISOEUGENOL','이소유제놀'],'5989-27-5':['d-LIMONENE','리모넨'],'78-70-6':['LINALOOL','리날룰'],'111-12-6':['METHYL HEPTINE CARBONATE','메틸헵틴카보네이트']};
+  var A26MAP = {'127-51-5':['ALPHA-ISOMETHYL IONONE','알파-아이소메틸아이오논'],'122-40-7':['AMYL CINNAMAL','아밀신남알'],'101-85-9':['AMYL CINNAMYL ALCOHOL','아밀신나밀알코올'],'105-13-5':['ANISYL ALCOHOL','아니스알코올'],'100-51-6':['BENZYL ALCOHOL','벤질알코올'],'120-51-4':['BENZYL BENZOATE','벤질벤조에이트'],'103-41-3':['BENZYL CINNAMATE','벤질신나메이트'],'118-58-1':['BENZYL SALICYLATE','벤질살리실레이트'],'80-54-6':['LYSMERAL (BMHCA)','부틸페닐메틸프로피오날'],'104-55-2':['CINNAMAL','신남알'],'104-54-1':['CINNAMYL ALCOHOL','신나밀알코올'],'5392-40-5':['CITRAL','시트랄'],'106-22-9':['CITRONELLOL','시트로넬올'],'91-64-5':['COUMARIN','쿠마린'],'97-53-0':['EUGENOL','유제놀'],'90028-67-4':['TREEMOSS EXTRACT','트리모스추출물'],'90028-68-5':['OAKMOSS EXTRACT','오크모스추출물'],'4602-84-0':['FARNESOL','파네솔'],'106-24-1':['GERANIOL','제라니올'],'101-86-0':['HEXYL CINNAMAL','헥실신남알'],'107-75-5':['HYDROXYCITRONELLAL','하이드록시시트로넬알'],'31906-04-4':['LYRAL (HICC)','하이드록시이소헥실'],'97-54-1':['ISOEUGENOL','이소유제놀'],'5989-27-5':['d-LIMONENE','리모넨'],'78-70-6':['LINALOOL','리날룰'],'111-12-6':['METHYL HEPTINE CARBONATE','메틸헵틴카보네이트']};
   (function(){
     var bomRaws = ((product&&product.bom)||[]).filter(function(r){ return r.type==='RAW'; });
     var perEa = bomRaws.map(function(r){ return { raw:(typeof findRaw==='function')&&findRaw(r.itemId), g:(typeof bomNeed==='function')?bomNeed(product,r,1):N(r.qty) }; });
@@ -2952,7 +2953,7 @@ var E = function(v){ return (typeof escH==='function') ? escH(v) : String(v==nul
 var F = function(v){ return Math.round(N(v)).toLocaleString(); };
 var TODAY = function(){ return new Date(Date.now()+324e5).toISOString().split('T')[0]; };
 var TH_LEAVE = 0.001;
-var A26MAP = {'127-51-5':'알파-이소메틸이오논','122-40-7':'아밀신남알','101-85-9':'아밀신나밀알코올','105-13-5':'아니스알코올','100-51-6':'벤질알코올','120-51-4':'벤질벤조에이트','103-41-3':'벤질신나메이트','118-58-1':'벤질살리실레이트','80-54-6':'부틸페닐메틸프로피오날','104-55-2':'신남알','104-54-1':'신나밀알코올','5392-40-5':'시트랄','106-22-9':'시트로넬올','91-64-5':'쿠마린','97-53-0':'유제놀','90028-67-4':'트리모스추출물','90028-68-5':'오크모스추출물','4602-84-0':'파네솔','106-24-1':'제라니올','101-86-0':'헥실신남알','107-75-5':'하이드록시시트로넬알','31906-04-4':'하이드록시이소헥실','97-54-1':'이소유제놀','5989-27-5':'리모넨','78-70-6':'리날룰','111-12-6':'메틸헵틴카보네이트'};
+var A26MAP = {'127-51-5':'알파-아이소메틸아이오논','122-40-7':'아밀신남알','101-85-9':'아밀신나밀알코올','105-13-5':'아니스알코올','100-51-6':'벤질알코올','120-51-4':'벤질벤조에이트','103-41-3':'벤질신나메이트','118-58-1':'벤질살리실레이트','80-54-6':'부틸페닐메틸프로피오날','104-55-2':'신남알','104-54-1':'신나밀알코올','5392-40-5':'시트랄','106-22-9':'시트로넬올','91-64-5':'쿠마린','97-53-0':'유제놀','90028-67-4':'트리모스추출물','90028-68-5':'오크모스추출물','4602-84-0':'파네솔','106-24-1':'제라니올','101-86-0':'헥실신남알','107-75-5':'하이드록시시트로넬알','31906-04-4':'하이드록시이소헥실','97-54-1':'이소유제놀','5989-27-5':'리모넨','78-70-6':'리날룰','111-12-6':'메틸헵틴카보네이트'};
 
 /* ════════ 페이지 주입 ════════ */
 function injectUI(){
