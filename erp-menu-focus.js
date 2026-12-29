@@ -7,7 +7,7 @@
   'use strict';
 
   var CORE = [
-    'dashboard', 'visual-board', 'quick-log',                         // 홈 · 간편 기록(간편 생산)
+    'dashboard', 'visual-board', 'work-dashboard', 'quick-log',                         // 홈 · 간편 기록(간편 생산)
     'master-raw', 'master-pack', 'master-product',    // 기준정보
     't-goods-in',                                     // 원료·부자재 입고
     't-qc', 'qc-prod',                                // 수입검사 · 완제품 QC
