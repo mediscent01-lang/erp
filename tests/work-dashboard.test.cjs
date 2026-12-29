@@ -20,7 +20,7 @@ test('메뉴와 화면이 생기고, 키가 없으면 저장 없이 안내만 �
 
 test('키가 있으면 내려받아 풀어서 iframe 에 그리고 로컬 링크는 막는다',async()=>{
  const {encryptHtml}=await import('file:///E:/메디센츠/.claude/scripts/20261229_대시보드_웹게시.mjs');
- const html='<!DOCTYPE html><html><head><title>t</title></head><body><script>const D={"generated":"2026-12-29 18:33"}</script><a href="../../x.md">로컬</a><a href="library.html">lib</a><a href="https://mail.google.com/">메일</a></body></html>';
+ const html='<!DOCTYPE html><html><head><title>t</title></head><body><script>const D={"generated":"2026-12-29 18:33"}</script><a href="../../x.md">로컬</a><a href="library.html">lib</a><a href="https://mail.google.com/">메일</a><iframe id="ofr" title="사무실" data-src="../ai-office/index.html?embed=1"></iframe></body></html>';
  const pack=encryptHtml(Buffer.from(html,'utf8'),KEY);
  const data=fixture();data.meta.workDashboard={key:KEY,url:'https://pages.test/dashboard.enc.json'};
  const a=await app({data});try{
@@ -34,6 +34,8 @@ test('키가 있으면 내려받아 풀어서 iframe 에 그리고 로컬 링크
   assert.match(doc,/href="#" data-local="\.\.\/\.\.\/x\.md"/);
   assert.match(doc,/href="#" data-local="library\.html"/);
   assert.match(doc,/href="https:\/\/mail\.google\.com\/"/);
+  assert.match(doc,/<iframe id="ofr" title="사무실" data-src="about:blank" srcdoc="[^"]*사무실 PC 에서만/);
+  assert.doesNotMatch(doc,/data-src="\.\.\//);
   assert.match(s.querySelector('#wd-status').textContent,/2026-12-29 18:33/);
   assert.equal(writes(a.server),0);
   // 다른 키면 열지 않고 안내한다

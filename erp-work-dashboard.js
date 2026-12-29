@@ -41,6 +41,13 @@ function prepare(html) {
     if (/^(https?:|mailto:|#|javascript:|mediscent:)/i.test(h)) return m;
     return 'href="#" data-local="' + h + '"';
   });
+  /* 안에 끼워 넣는 로컬 화면(AI 사무실 등)은 웹에 없으므로 안내 화면으로 바꾼다. srcdoc 이 있으면 src 는 무시된다 */
+  const notice = function (src) {
+    return "<p style='font:14px/1.7 sans-serif;color:#b7c4bd;background:#111214;margin:0;height:100vh;display:grid;place-items:center;text-align:center'>이 화면은 사무실 PC 에서만 보입니다<br><small style='color:#7d818b'>" + src.replace(/[<>&\"']/g, '') + "</small></p>";
+  };
+  html = html.replace(/(<iframe\b[^>]*?)\s(data-src|src)="(\.\.?\/[^"]*)"/g, function (m, pre, attr, src) {
+    return pre + ' ' + attr + '="about:blank" srcdoc="' + notice(src) + '"';
+  });
   const inject = '<base target="_blank"><script>document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[data-local]"):null;if(a){e.preventDefault();e.stopPropagation();alert("사무실 PC 에서만 열리는 파일입니다:\\n"+a.getAttribute("data-local"))}},true);<\/script>';
   if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, function (m) { return m + inject; });
   else html = inject + html;
