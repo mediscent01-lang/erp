@@ -36,14 +36,18 @@
   }
 
   /* ---------- 설치 방법 안내 (브라우저가 설치 창을 주지 않을 때) ---------- */
+  // 아이폰 공유 버튼 모양(네모에서 화살표가 올라감). 글로만 설명하면 찾기 어려워 그림으로 보여 준다
+  var SHARE_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#187f65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px" aria-hidden="true"><path d="M12 15V3"/><path d="M8 7l4-4 4 4"/><path d="M8 11H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-2"/></svg>';
+
   function guideContent() {
     var host = String(window.location.host || 'erp.mediscent.co.kr').replace(/[^\w.:-]/g, '');
     if (isIOS()) {
       return { title: '아이폰·아이패드에 설치', lead: '', steps: [
         '<b>사파리</b>에서 ' + host + ' 을 엽니다',
-        '주소창 옆 <b>⋯ 버튼</b> → <b>「공유」</b>를 누릅니다<br><span style="color:#64748b">(네모에서 화살표가 올라가는 공유 아이콘이 바로 보이면 그것을 누릅니다)</span>',
+        // 사파리는 버전·설정에 따라 공유 버튼 자리가 다르다: 아래 버튼 줄 가운데, 또는 주소창 오른쪽 ⋯ 안
+        '<b>공유 아이콘</b> ' + SHARE_ICON + ' 을 누릅니다 — 아이폰은 화면 맨 아래 가운데에 있습니다<br><span style="color:#64748b">없으면 주소창 오른쪽 <b>⋯</b> → <b>「공유」</b>를 누릅니다</span>',
         '목록을 아래로 내려 <b>「홈 화면에 추가」</b> → <b>「추가」</b>를 누릅니다'
-      ], note: '카카오톡·네이버 앱 안에서 연 화면이면 사파리로 다시 열어 주세요.' };
+      ], note: '버튼 줄이 안 보이면 화면 아래의 작은 주소 글자를 한 번 누르세요.<br>카카오톡·네이버 앱 안에서 연 화면이면 사파리로 다시 열어 주세요.' };
     }
     if (isAndroid()) {
       return { title: '휴대폰에 설치', lead: '이 화면에서는 설치 창을 바로 띄울 수 없습니다.', steps: [
